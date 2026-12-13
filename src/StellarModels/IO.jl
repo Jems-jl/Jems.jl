@@ -213,7 +213,7 @@ function create_output_files!(m::AbstractModel, ::Type{TNUMBER}=Float64) where {
     # compression but faster writes.
     # The compression level can be anywhere between 0 and 9, 0 being no compression 9 being the highest.
     # Compression is lossless.
-    history = create_dataset(m.history_file, "history", TNUMBER, ((0, ncols), (-1, ncols)),
+    history = create_dataset(m.history_file, "history", Float64, ((0, ncols), (-1, ncols)),
                              chunk=(m.opt.io.hdf5_history_chunk_size, ncols),
                              compress=m.opt.io.hdf5_history_compression_level)
 
@@ -224,7 +224,7 @@ function create_output_files!(m::AbstractModel, ::Type{TNUMBER}=Float64) where {
     
     if TNUMBER <: ForwardDiff.Dual
         number_of_partials = TNUMBER.parameters[3]
-        dual_histories = [create_dataset(m.history_file, "history_partial_$i", TNUMBER, ((0, ncols), (-1, ncols)),
+        dual_histories = [create_dataset(m.history_file, "history_partial_$i", Float64, ((0, ncols), (-1, ncols)),
                                          chunk=(m.opt.io.hdf5_history_chunk_size, ncols),
                                          compress=m.opt.io.hdf5_history_compression_level)
                           for i = 1:number_of_partials]
@@ -471,7 +471,7 @@ end
 
 Returns a DataFrame object built from the ith partial of an hdf5 file, named `hdf5_filename`.
 """
-function get_ith_partial_history_dataframe_from_hdf5(hdf5_filename, i::UInt)
+function get_ith_partial_history_dataframe_from_hdf5(hdf5_filename, i::Int)
     h5open(hdf5_filename) do history_file
         all_names = keys(history_file)
         if filter(name -> contains(name, "partial_$(i)"), all_names) == []
@@ -499,7 +499,7 @@ end
 
 Returns the column names of the ith partial of profile data contained in the hdf5 file `hdf5_filename`.
 """
-function get_ith_partial_profile_names_from_hdf5(hdf5_filename, i::UInt)
+function get_ith_partial_profile_names_from_hdf5(hdf5_filename, i::Int)
     h5open(hdf5_filename) do profiles_file
         all_names = keys(profiles_file)
         if filter(name -> contains(name, "partial_$(i)"), all_names) == []
