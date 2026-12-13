@@ -64,9 +64,9 @@ function HistoryPlot(grid_pos, sm::TMODEL; x_name="", y_name="", othery_name="",
 end
 
 function update_plot!(p::HistoryPlot, m)
-    p.xvals[] = push!(p.xvals[], p.function_x(m))
-    p.yvals[] = push!(p.yvals[], p.function_y(m))
+    p.xvals[] = push!(p.xvals[], _plot_primal(p.function_x(m)))
+    p.yvals[] = push!(p.yvals[], _plot_primal(p.function_y(m)))
     if !isnothing(p.other_axis)
-        p.other_yvals[] = push!(p.other_yvals[], p.function_othery(m))
+        p.other_yvals[] = push!(p.other_yvals[], _plot_primal(p.function_othery(m)))
     end
 end

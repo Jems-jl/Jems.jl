@@ -44,7 +44,7 @@ function TRhoProfile(grid_pos)
 end
 
 function update_plot!(p::TRhoProfile, m)
-    p.logRho[] = get_value.(m.props.lnρ[1:(m.props.nz)]) .* log10(ℯ)
-    p.logT[] = get_value.(m.props.lnT[1:(m.props.nz)]) .* log10(ℯ)
+    p.logRho[] = _plot_primal.(get_value.(m.props.lnρ[1:(m.props.nz)]) .* log10(ℯ))
+    p.logT[] = _plot_primal.(get_value.(m.props.lnT[1:(m.props.nz)]) .* log10(ℯ))
     p.mixing[] = mixing_colors[get.(Ref(mixing_map), (@view m.props.mixing_type[1:(m.props.nz)]), RGBAf(0.1, 0.1, 0.1))]
 end

@@ -22,7 +22,6 @@ abstract type Abstract2DInterpolation end
 Locates the box indices (i, j) and calculates fractional offsets (u, v) in [0, 1],
 given the x,y values in the (grid_x, grid_y)
 """
-
 function get_data_position(grid_x, grid_y, x::T, y::T) where T
     i = clamp(searchsortedlast(grid_x, ForwardDiff.value(x)), 1, length(grid_x) - 1)
     j = clamp(searchsortedlast(grid_y, ForwardDiff.value(y)), 1, length(grid_y) - 1)

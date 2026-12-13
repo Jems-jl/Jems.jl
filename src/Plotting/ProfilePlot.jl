@@ -63,9 +63,9 @@ function ProfilePlot(grid_pos, sm; x_name="", y_name="", othery_name="", link_ya
 end
 
 function update_plot!(p::ProfilePlot, m)
-    p.xvals[] = [p.function_x(m,k) for k in 1:m.props.nz]
-    p.yvals[] = [p.function_y(m,k) for k in 1:m.props.nz]
+    p.xvals[] = [_plot_primal(p.function_x(m,k)) for k in 1:m.props.nz]
+    p.yvals[] = [_plot_primal(p.function_y(m,k)) for k in 1:m.props.nz]
     if !isnothing(p.other_axis)
-        p.other_yvals[] = [Float64(p.function_othery(m,k)) for k in 1:m.props.nz]
+        p.other_yvals[] = [_plot_primal(p.function_othery(m,k)) for k in 1:m.props.nz]
     end
 end

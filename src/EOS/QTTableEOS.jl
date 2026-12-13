@@ -206,7 +206,7 @@ and analytical Ideal Gas results (for boundary/low-T regimes).
 Handles bilinear interpolation across composition (X, Z) and bicubic interpolation across Q and T.
 """
 function set_EOS_resultsTρ!(eos::EOSTableCollector, r::EOSResults{TT}, lnT::TT, lnρ::TT,
-                           xa::AbstractVector{<:TT}, species::Vector{Symbol}) where {TT<:Real}
+                           xa::AbstractVector{TT}, species::Vector{Symbol}) where {TT<:Real}
 
    
     INV_LN10 = 0.4342944819032518

@@ -45,13 +45,13 @@ function AbundancePlot(grid_pos, network::TNET;
 end
 
 function update_plot!(p::AbundancePlot, m)
-    p.mass[] = (@view m.props.m[1:m.props.nz]) / MSUN
-    total_mass = m.props.m[m.props.nz]/MSUN
+    p.mass[] = _plot_primal.((@view m.props.m[1:m.props.nz])) ./ MSUN
+    total_mass = _plot_primal(m.props.m[m.props.nz])/MSUN
     for i in eachindex(p.species_names)
         index = p.xa_index[p.species_names[i]]
-        p.abundances[i][] = [max(1e-99,get_value(m.props.xa[k, index])) for k in 1:m.props.nz]
+        p.abundances[i][] = [_plot_primal(max(1e-99,get_value(m.props.xa[k, index]))) for k in 1:m.props.nz]
 
-        surf_value = max(1e-99,get_value(m.props.xa[m.props.nz, index]))
+        surf_value = _plot_primal(max(1e-99,get_value(m.props.xa[m.props.nz, index])))
         p.label_locations[i][] = Point(total_mass, surf_value)
     end
     xlims!(p.axis, 0, total_mass*1.15)

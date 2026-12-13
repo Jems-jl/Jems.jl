@@ -18,8 +18,8 @@ function HRPlot(grid_pos)
 end
 
 function update_plot!(p::HRPlot, m)
-    new_logTeff = get_value(m.props.lnT[m.props.nz])*log10(ℯ)
-    new_logL = log10(get_value(m.props.L[m.props.nz]))
+    new_logTeff = _plot_primal(get_value(m.props.lnT[m.props.nz])*log10(ℯ))
+    new_logL = _plot_primal(log10(get_value(m.props.L[m.props.nz])))
     p.logTeff[] = push!(p.logTeff[], new_logTeff)
     p.logL[] = push!(p.logL[], new_logL)
     p.current_position[] = Point(new_logTeff, new_logL)

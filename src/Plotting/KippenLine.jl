@@ -75,14 +75,15 @@ function update_plot!(p::KippenLine, m)
     elseif p.xaxis == :time
         xcoord = m.props.time/p.xscale
     end
+    xcoord = _plot_primal(xcoord)
     p.xvals[] = push!(p.xvals[], xcoord)
 
     if p.yaxis == :mass
-        ycoord = m.props.mstar/MSUN
-        ycoords = (@view m.props.m[1:m.props.nz]) / MSUN
+        ycoord = _plot_primal(m.props.mstar/MSUN)
+        ycoords = _plot_primal.((@view m.props.m[1:m.props.nz]) / MSUN)
     elseif p.yaxis == :radius
-        ycoords = exp(get_value(m.props.lnr[m.props.nz]))/RSUN
-        ycoords = [exp(get_value(m.props.lnr[k]))/RSUN for k in 1:m.props.nz]
+        ycoords = _plot_primal(exp(get_value(m.props.lnr[m.props.nz]))/RSUN)
+        ycoords = [_plot_primal(exp(get_value(m.props.lnr[k]))/RSUN) for k in 1:m.props.nz]
     end
     p.yvals[] = push!(p.yvals[], ycoord)
 
@@ -91,6 +92,6 @@ function update_plot!(p::KippenLine, m)
     #draw the fun part
     draw_Kipp_lines!(p, xcoord, ycoords,
                      kipp_mixing_colors[(get.(Ref(mixing_map), (@view m.props.mixing_type[1:m.props.nz]), missing))],
-                     burning_colors[burning_map.(log10.(abs.(@view m.props.ϵ_nuc[1:m.props.nz]));
+                     burning_colors[burning_map.(_plot_primal.(log10.(abs.(@view m.props.ϵ_nuc[1:m.props.nz])));
                                                  min_log_eps=p.min_log_eps, max_log_eps=p.max_log_eps)])
 end
