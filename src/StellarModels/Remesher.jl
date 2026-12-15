@@ -3,52 +3,76 @@
 
 Acts on sm.start_step_props using info from sm.prv_step_props to decide whether to merge/split cells
 """
+const X_INITIAL = Ref{Float64}()
 function remesher!(sm::StellarModel)
-    psp = sm.prv_step_props  # for brevity
+
+    psp = sm.prv_step_props
     ssp = sm.start_step_props
-    # we first do cell splitting
-    do_split = Vector{Bool}(undef, psp.nz)
-    do_split .= false
-    Threads.@threads for i in 1:psp.nz-1
-        a_P = abs(log10(get_value(psp.eos_res[i].P)) -
-                log10(get_value(psp.eos_res[i+1].P)))
+
+    iH = sm.network.xa_index[:H1]
+    X_center = get_value(psp.xa[1, iH])
+
+    MS_started = X_center < X_INITIAL[] - 0.005
+
+    D_FLOOR = 1e-5
+    b_D = 2.0
+    DM_MIN = 5e-4 * MSUN
+
+    do_split = fill(false, psp.nz)
+
+    for i in 1:psp.nz-1
+
+        # Pressure criterion
+        a_P = abs(
+            log10(get_value(psp.eos_res[i].P)) -
+            log10(get_value(psp.eos_res[i+1].P))
+        )
+
         b_P = sm.opt.remesh.delta_log10P_split
+
+        # Opacity criterion
         if psp.model_number < 200
             a_ρ = 0.0
             b_ρ = 1000.0
         else
-            a_ρ = abs(log10(get_value(psp.κ[i])) -
-                log10(get_value(psp.κ[i+1])))
-            b_ρ = 1.4
-        end 
+            a_ρ = abs(
+                log10(get_value(psp.κ[i])) -
+                log10(get_value(psp.κ[i+1]))
+            )
+            b_ρ = 0.1
+        end
 
-        # Xc = get_value(psp.xa[1, sm.network.xa_index[:H1]])
+        # Turbulent diffusion criterion
+        if MS_started
 
-        # if Xc < 0.4 && psp.model_number < 500
-        #     gamma_j = sm.vari[:gamma_turb]
+            D_i = max(get_value(psp.D_turb[i]), D_FLOOR)
+            D_ip1 = max(get_value(psp.D_turb[i+1]), D_FLOOR)
 
-        #     gamma_i = psp.ind_vars[(i - 1) * sm.nvars + gamma_j]
-        #     gamma_next = psp.ind_vars[i * sm.nvars + gamma_j]
+            a_D = abs(log10(D_i) - log10(D_ip1))
 
-        #     a_gamma = abs(abs(gamma_next) - abs(gamma_i))
-        #     b_gamma = 1000.0
-        # else
-        #     a_gamma = 0.0
-        #     b_gamma = 0.5
-        # end
-        
-        if a_P > b_P || a_ρ > b_ρ 
-            # if the condition is satisfied, we split the largest of the two cells
-            if psp.dm[i] > psp.dm[i+1]
-                do_split[i] = true
-            else
-                do_split[i+1] = true
+        else
+            a_D = 0.0
+        end
+
+        # Select the larger cell
+        k_split = psp.dm[i] > psp.dm[i+1] ? i : i+1
+
+        if a_P > b_P || a_ρ > b_ρ
+
+            do_split[k_split] = true
+
+        elseif MS_started && a_D > b_D
+
+            if psp.dm[k_split] >= 2 * DM_MIN
+                do_split[k_split] = true
             end
+
         end
     end
-    # we are ignoring the edges for now
-    # do_split[psp.nz] = false
+
     extra_cells = sum(do_split)
+
+    @show psp.model_number MS_started psp.nz extra_cells
     # if allocated space is not enough, we need to reallocate everything
     if psp.nz + extra_cells > length(psp.dm)
         adjust_props_size!(sm, psp.nz + extra_cells, sm.nextra)

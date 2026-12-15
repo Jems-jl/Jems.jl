@@ -347,7 +347,7 @@ function Jems.StellarModels.evaluate_stellar_model_properties!(sm, props::TDCSte
         #D_turb_dual = (1/3) * sqrt(2 * exp(gamma_turb_dual)) *  1 / (1/(P_face_dual / (ρ_face_dual * CGRAV * sm.props.m[i]/ r_dual^2)) + 1/r_dual)
         update_dual_data_mixed_p1!(props.D_turb[i], D_turb_dual)
         D_turb_fixed = get_value(sm.start_step_props.D_turb[i])
-        flux_term_dual = (4π*r_dual^2*ρ_face_dual)^2*D_turb_dual/ 
+        flux_term_dual = (4π*r_dual^2*ρ_face_dual)^2*D_turb_fixed/ 
                            (0.5*(props.dm[i]+props.dm[i+1]))
         update_dual_data_mixed_p1!(props.flux_term[i], flux_term_dual)
 
@@ -430,6 +430,8 @@ Gamma Turb equation (using the radiative term for the excess source term)
 const α_w_FACTOR = Ref{Float64}()
 const α_Λ_FACTOR = Ref{Float64}()
 const EXCESS_FACTOR = Ref{Float64}()
+const X_INITIAL = Ref{Float64}()
+const DELTA_X_SWITCH = Ref{Float64}(0.005)
 function gammaTurb(sm::StellarModel, k::Int)
 ###Constants###
 C_d = 8/3 * sqrt(2/3)
@@ -901,8 +903,20 @@ function gammaTurb_arcsin(sm::StellarModel, k::Int)
     rad_dissipation_term = ω_face_00 / τᵣ_face_00
     excess_term = C_d * (c_s_face_00 * EXCESS_FACTOR[])^3 / Λ_face_00
 
-
-    return (omega_var_term  + turb_dissipation_term + rad_dissipation_term  - source_term  - excess_term - mixing_term)
+    X_center = get_value( sm.start_step_props.xa[1, sm.network.xa_index[:H1]])
+    normalization = ( abs(ForwardDiff.value(omega_var_term))
+    + abs(ForwardDiff.value(turb_dissipation_term))
+    + abs(ForwardDiff.value(rad_dissipation_term))
+    + abs(ForwardDiff.value(source_term))
+    + abs(ForwardDiff.value(excess_term))
+    + abs(ForwardDiff.value(mixing_term))
+)
+    
+    if X_center > X_INITIAL[] - DELTA_X_SWITCH[]
+        return (omega_var_term  + turb_dissipation_term + rad_dissipation_term  - source_term  - excess_term - mixing_term) /max(normalization, floatmin(Float64))
+    else
+        return (omega_var_term  + turb_dissipation_term + rad_dissipation_term  - source_term  - excess_term - mixing_term)
+    end
 end 
 
 function equationLuminosity_arcsin(sm::StellarModel, k::Int)

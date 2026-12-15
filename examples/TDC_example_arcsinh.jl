@@ -48,10 +48,18 @@ if !isdir("MESA_data")
     cd("../")
 end
 ##
+
+
 EXCESS_FACTOR[] = 1e-8
-α_w_FACTOR[] = 0.15
+α_w_FACTOR[] = 0.02
 α_Λ_FACTOR[] = 2.0
 
+# Synchronize IO references
+StellarModels.EXCESS_FACTOR[] = EXCESS_FACTOR[]
+StellarModels.α_s_FACTOR[] = 0.5 * sqrt(2/3)
+StellarModels.α_Λ_FACTOR[] = α_Λ_FACTOR[]
+StellarModels.C_d[] = 8/3 * sqrt(2/3)
+StellarModels.γ_r[] = 2 * sqrt(3)
 ##
 # net = NuclearNetwork([:H1, :He4, :C12, :N14, :O16], [(:kipp_rates, :kipp_pp), (:kipp_rates, :kipp_cno)])
 net = merge_nuclear_networks([
@@ -484,34 +492,39 @@ open("example_options.toml", "w") do file
           [solver]
           newton_max_iter_first_step = 5000
           initial_model_scale_max_correction = 0.2
-          newton_max_iter = 100
+          newton_max_iter = 200
           scale_max_correction = 0.1
           solver_progress_iter = 1
           relative_correction_tolerance= 1e14
           maximum_residual_tolerance = 1e-2
           use_preconditioning = true
-          report_solver_progress = true
-          report_retries = true
+         
           [timestep]
           dt_max_increase = 1.5
     
           delta_R_limit = 0.01
           delta_Tc_limit = 0.01
-          delta_Xc_limit = 0.005
+          delta_Xc_limit = 0.001
           [termination]
           max_model_number = 20000
           max_center_T = 1e12
-          min_center_H1 = 1e-5
+          
+          
+
 
           [io]
-          profile_interval = 2
-          hdf5_history_filename = "/Users/rdbnath/Documents/Active_Research/JEMS/Jems_histories/history_5MSUN_Jina_tdc_implicit_mass_frac_corr.hdf5"
-          hdf5_profile_filename = "/Users/rdbnath/Documents/Active_Research/JEMS/Jems_profiles/profiles_5MSUN_Jina_td_implicit_mass_frac_corr.hdf5"
+          profile_interval = 10
           terminal_header_interval = 100
           terminal_info_interval = 100
-          profile_values = ["zone", "mass", "dm", "log10_rho", "log10_r", "log10_P", "log10_T", "luminosity", "X", "Y","D_face", "nablaa_face", "nablar_face","nabla_face", "gamma_turb_energy", "D_turb_kuff", "nabla_face_k", "kappa", "v_turb", "omega_var_term", "turb_dissipation_term", "rad_dissipation_term", "source_term", "excess_term", "rel_res"]
-          history_values = ["model_number", "age", "dt", "star_mass","X_center", "T_surf", "T_eff", "L_surf","alpha_overshoot"]
 
+        history_values = [
+            "model_number", "age", "dt", "star_mass",
+            "X_center", "Y_center", "T_surf", "T_eff", "L_surf",
+            "alpha_overshoot", "M_Sch", "M_mix", "M_He"
+        ]
+        profile_values = ["zone", "mass", "dm", "log10_r", "log10_P", "log10_T", "log10_rho", "luminosity", "X", "Y", "nabla_a_face", 
+        "nabla_r_face", "nabla_face", "D_face", "turb_energy", "velocity_turb", "nabla_tdc", "D_face_kuhfuss", "Hp_local", "Lambda_local", "limiter_ratio", 
+        "D_reconstructed", "omega_var_term", "turb_dissipation_term", "rad_dissipation_term", "source_term", "mixing_term", "excess_term"]
     
           """)
 end
@@ -541,11 +554,12 @@ plotter = Plotting.NullPlotter()
 n = 1.5
 # StellarModels.n_polytrope_initial_condition!(n, sm, nz, 0.7154, 0.0142, 0.0, Chem.abundance_lists[:ASG_09], 
 #                                             1 * MSUN, 100 * RSUN; initial_dt=10 * SECYEAR)
-Z = 0.0142
+Z = 0.002
 Y = 0.249 + 1.67 * Z
 X = 1 - Y - Z
+X_INITIAL[] = X
 tdc_initial_condition!(n, sm, nz, X, Z, 0.0, Chem.abundance_lists[:ASG_09], 
-                                        5.0 * MSUN, 80 *  RSUN; initial_dt=0.001 * SECYEAR)
+                                        15.0 * MSUN, 200 *  RSUN; initial_dt=0.001 * SECYEAR)
 
 ## 
 # output_dir = "/Users/rdbnath/Documents/Active_Research/JEMS/Jems_logs"
@@ -558,9 +572,13 @@ tdc_initial_condition!(n, sm, nz, X, Z, 0.0, Chem.abundance_lists[:ASG_09],
 #         @time Evolution.do_evolution_loop!(sm; plotter=plotter);
 #     end
 # end
- @time Evolution.do_evolution_loop!(sm, plotter=plotter); 
+# open("run_baseline.log", "w") do io
+#     redirect_stdio(stdout=io, stderr=io) do
+#         Evolution.do_evolution_loop!(sm, plotter=plotter)
+#     end
+# end
 
-
+@time Evolution.do_evolution_loop!(sm,  plotter=plotter)
 ##
 open("gamma_target_no_dual.log", "w") do io
     redirect_stdout(io) do 
@@ -622,7 +640,7 @@ open("example_options.toml", "w") do file
           dt_max_increase = 1.5
           delta_R_limit = 0.01
           delta_Tc_limit = 0.01
-          delta_Xc_limit = 0.005
+          delta_Xc_limit = 0.001
 
           [termination]
           max_model_number = 20000
@@ -670,11 +688,22 @@ plotter = Plotting.Plotter(fig=f,plots=plots)
 
 ##
 using CairoMakie
-profile = StellarModels.get_profile_dataframe_from_hdf5("/Users/rdbnath/Documents/Active_Research/JEMS/Jems_profiles/profiles_5MSUN_Jina_td_implicit.hdf5", "0000002500")
+profile = StellarModels.get_profile_dataframe_from_hdf5("profiles.hdf5", "0000002000")
 
 fig = Figure(size = (900, 700))
     ax = Axis(fig[1, 1], xlabel = "zone",
               ylabel = L"Y", title = "profile")
-scatter!(ax, profile[:, "Y"])
-scatter!(ax, log10.(profile[:, "D_turb_kuff"]))
+scatter!(ax, profile[:, "zone"], (profile[:, "D_face_kuhfuss"]))
+# xlims!(ax, 600, 650)
 fig
+
+source = profile[639, "source_term"]
+mixing = profile[639, "mixing_term"]
+turb_diss = profile[639, "turb_dissipation_term"]
+rad_diss = profile[639, "rad_dissipation_term"]
+omega_var = profile[639, "omega_var_term"]
+excess = profile[639, "excess_term"]
+
+res = omega_var  + turb_diss + rad_diss  - source - excess - mixing
+norm_res = res / (abs(omega_var) + abs(turb_diss) + abs(rad_diss) + abs(source) + abs(excess) + abs(mixing))
+##
