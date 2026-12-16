@@ -16,7 +16,7 @@ using Jems.Plotting # visualize
 ### Model creation
 
 We start by creating the stellar model. In this example we consider a model with 6 independent variables, two of which
-correspond to composition. The independent variables here are $\ln(P)$, $\ln(T)$, $\ln(r)$, the luminosity $L$ and the
+correspond to composition. The independent variables here are $\ln(ρ)$, $\ln(T)$, $\ln(r)$, the luminosity $L$ and the
 mass fractions of Hydrogen and Helium.
 
 The Evolution module has pre-defined equations corresponding to these variables, which we provide here. For now, only a
@@ -34,10 +34,10 @@ end
 # ------------------------------------------------------------------------
 # Saha helper functions
 
-function K(temp, pres_gas, χ, u_div)
+function K(T, pres_gas, χ, u_div)
     "Calculation of the Saha equation for two states"
     return (u_div * 2 / pres_gas) * (((2 * pi * ME)^(3 / 2)) / (PLANCK_H^3)) *
-           (K_BOLTZ * temp)^(5 / 2) * exp(-χ / (K_BOLTZ * temp))
+           (K_BOLTZ * T)^(5 / 2) * exp(-χ / (K_BOLTZ * T))
 end
 
 function ionization(temp, pres_gas, u_div, χ)
@@ -59,28 +59,46 @@ function get_XY(xa::AbstractVector{TT}, species::Vector{Symbol}) where {TT<:Real
     return X, Y
 end
 
-function mean_mol(μ_0, X, Y, T, pres_gas)
+function ion_frac(μ, T)
     "Calculate mean molecular weight from ionization fractions"
     eV = 1.602176634e-19 # Joules
-    χ_H   = 13.598 * eV
-    χ_He0 = 24.587 * eV
-    χ_He1 = 54.418 * eV
+    erg = ev * Constants.EV_TO_ERG # eV to erg 
+    χ_H   = 13.598 * erg
+    χ_He0 = 24.587 * erg
+    χ_He1 = 54.418 * erg
 
-    x_HII    = ionization(T, pres_gas, 1 / 2, χ_H)
-    ion_HeI  = ionization(T, pres_gas, 2, χ_He0)
-    ion_HeII = ionization(T, pres_gas, 1 / 2, χ_He1)
+    pres_gas = CGAS * T * ρ / μ
+
+    #x_HII    = ionization(T, pres_gas, 1 / 2, χ_H)
+    #ion_HeI  = ionization(T, pres_gas, 2, χ_He0)
+    #ion_HeII = ionization(T, pres_gas, 1 / 2, χ_He1)
 
     # Tree structure to avoid negative fractions
-    x_HI    = 1 - x_HII
-    x_HeI   = 1 - ion_HeI
-    x_HeII  = ion_HeI * (1 - ion_HeII)
-    x_HeIII = ion_HeI * ion_HeII
+    #x_HI    = 1 - x_HII
+    #x_HeI   = 1 - ion_HeI
+    #x_HeII  = ion_HeI * (1 - ion_HeII)
+    #x_HeIII = ion_HeI * ion_HeII
 
-    E = (X * x_HII + (1 / 4) * Y * (x_HeII + 2 * x_HeIII)) * μ_0
-    μ = μ_0 / (1 + E)
+    #E = (X * x_HII + (1 / 4) * Y * (x_HeII + 2 * x_HeIII)) * μ_0
+    #μ = μ_0 / (1 + E)
 
-    return μ
+    return 
 end
+
+function mean_mol(X,com = "first")
+    if X = X 
+        μ =
+
+    elseif X = Y & com = "first" # The first of the two state system of HeI and HeII
+        μ = 
+        
+    elseif X = Y & com = "second" # The second of the two state system of HeII and HeIII
+        μ = 
+
+    end
+end
+
+    
 
 # ------------------------------------------------------------------------
 # EOS evaluation for (lnT, lnρ)
@@ -94,20 +112,21 @@ function EOS.set_EOS_resultsTρ!(eos::MyEOS, r::EOSResults{TT}, lnT::TT, lnρ::T
     T = exp(lnT)
     ρ = exp(lnρ)
 
-    # TODO: choose or compute an estimate for pres_gas here
-    # pres_gas = CGAS * T * ρ / μ_0
+    μ_X = mean_mol(X)
+    μ_Y1 = mean_mol(Y, com = "first")
+    μ_Y2 = mean_mol(Y, com = "second")
 
     r.lnT = lnT
     r.lnρ = lnρ
     r.T = T
     r.ρ = ρ
-    r.μ_0 = μ_0
-    r.μ = mean_mol(μ_0, X, Y, T, pres_gas)
 
     r.Prad = 0 # Radiation pressure
 
     r.P = CGAS * r.T * r.ρ / r.μ + r.Prad
     r.lnP = log(r.P)
+
+    # TODO: Thermodynamical differantiations changing because of not costant μ 
     r.β = 1 - r.Prad / r.P # Gas pressure fraction
     r.α = 1 / r.β
     r.δ = (4 - 3 * r.β) / r.β
