@@ -36,7 +36,7 @@ Substructure of Options containing controls relating to the Newton solver
     solver_progress_iter::Int = 50
     report_retries::Bool = false
 
-    use_preconditioning::Bool = false
+    use_preconditioning::Bool = true
 end
 
 """

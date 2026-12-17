@@ -24,8 +24,8 @@ correspond to composition. The independent variables here are $\ln(P)$, $\ln(T)$
 mass fractions of Hydrogen and Helium.
 
 The Evolution module has pre-defined equations corresponding to these variables, which we provide here. For now, only a
-simple (fully ionized) ideal gas law EOS is available. Similarly, only a simple simple electron scattering opacity equal
-to $\kappa=0.2(1+X)\;[\text{cm^2\;g^{-1}}]$ is available.
+simple (fully ionized) ideal gas law EOS is available. Similarly, only a simple simple analytical opacity is available,
+which combines approximations for bound-free, free-free, H- and electron scattering opacities.
 =#
 
 ##
@@ -34,7 +34,7 @@ net = NuclearNetwork([:H1, :He4, :C12, :N14, :O16], [(:kipp_rates, :kipp_pp), (:
 nz = 1000
 nextra = 100
 eos = EOS.IdealEOS(true)
-opacity = Opacity.SimpleElectronScatteringOpacity()
+opacity = Opacity.SimpleAnalyticalOpacity()
 turbulence = Turbulence.BasicMLT(1.0)
 sm = StellarModel(StellarModels.DefaultStellarEquationSet(), nz, nextra, net, eos, opacity, turbulence);
 
