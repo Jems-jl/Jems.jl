@@ -239,7 +239,8 @@ end
 #### Plot a funny HR diagram
 
 Finally, we can also access the history data of the simulation. We use this to plot a simple HR diagram. As our
-microphysics are very simplistic, and the initial condition is not very physical, this looks a bit funny!
+microphysics are very simplistic, and the initial condition is not very physical, this looks a bit funny! Biggest offender
+here is the location of the Hayashi line.
 =#
 f = Figure();
 ax = Axis(f[1, 1]; xlabel=L"\log_{10}(T_\text{eff}/[K])", ylabel=L"\log_{10}(L/L_\odot)", xreversed=true)

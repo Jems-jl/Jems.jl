@@ -1,6 +1,6 @@
 export get_opacity_resultsTρ
 
-struct SimpleAnalyticalOpacity <: AbstractOpacity end
+struct SimpleElectronScatteringOpacity <: AbstractOpacity end
 
 """
     get_opacity_resultsTP(opacity::SimpleElectronScatteringOpacity, lnT::TT, lnP::TT, xa::Vector{<:TT},
