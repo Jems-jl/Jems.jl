@@ -78,7 +78,7 @@ function DualData(nvars::Int, ::Type{TNUMBER}, ::Type{DUAL_TAG};
 end
 
 """
-    function Base.zero(::Type{DualData{NVARS,TNUMBER,DUAL_TAG}}) where {NVARS,TNUMBER,DUAL_TAG}
+    @inline function Base.zero(::Type{DualData{NVARS,TNUMBER,DUAL_TAG}}) where {NVARS,TNUMBER,DUAL_TAG}
 
 Constructs a zero for a specific type of `DualData`. This will have its value and all partials initialized as zero.
 """
@@ -87,7 +87,7 @@ Constructs a zero for a specific type of `DualData`. This will have its value an
 end
 
 """
-    function Base.convert(::Type{DualData{NVARS,TN1,DUAL_TAG}}, x::TN2) where {NVARS,TN1<:Number,TN2<:Number,DUAL_TAG<:ForwardDiff.Tag}
+    @inline function Base.convert(::Type{DualData{NVARS,TN1,DUAL_TAG}}, x::TN2) where {NVARS,TN1<:Number,TN2<:Number,DUAL_TAG<:ForwardDiff.Tag}
 
 Conversion function for a scalar into `DualData`. Produces a `DualData` with a fixed value and all partial derivatives equal to zero.
 """
@@ -98,46 +98,46 @@ Conversion function for a scalar into `DualData`. Produces a `DualData` with a f
 end
 
 """
-    get_value(dd::DualData)
+    @inline get_value(dd::DualData)
 
 Returns the scalar value associated of `dd`.
 """
-@inline get_value(dd::DualData) = @inbounds dd.d00_data[1]
+@inline get_value(dd::DualData) = @inbounds dd.data_local[1]
 
 """
-    get_local_dual(dd::DualData)
+    @inline get_local_dual(dd::DualData)
 
 Returns a `ForwardDiff.Dual` constructed from `dd`, which only contains `NVARS` derivatives corresponding to its own cell.
 """
 @inline get_local_dual(dd::DualData{NVARS,TNUMBER,DUAL_TAG}) where {NVARS,TNUMBER,DUAL_TAG} =
-    _get_dual_at(dd.local_data, Val(NVARS), DUAL_TAG)
+    _get_dual_at(dd.data_local, Val(NVARS), DUAL_TAG)
 
 """
-    get_m1_dual(dd::DualData)
+    @inline get_m1_dual(dd::DualData)
 
 Returns a `ForwardDiff.Dual` constructed from `dd`, which contains `3*NVARS` and is interpreted as a Dual from one cell below.
 """
 @inline get_m1_dual(dd::DualData{NVARS,TNUMBER,DUAL_TAG}) where {NVARS,TNUMBER,DUAL_TAG} =
-    _get_dual_at(dd.m1_data, Val(3 * NVARS), DUAL_TAG)
+    _get_dual_at(dd.data_m1, Val(3 * NVARS), DUAL_TAG)
 
 """
-    get_00_dual(dd::DualData)
+    @inline get_00_dual(dd::DualData)
 
 Returns a `ForwardDiff.Dual` constructed from `dd`, which contains `3*NVARS` and is interpreted as a Dual from the current cell.
 """
 @inline get_00_dual(dd::DualData{NVARS,TNUMBER,DUAL_TAG}) where {NVARS,TNUMBER,DUAL_TAG} =
-    _get_dual_at(dd.d00_data, Val(3 * NVARS), DUAL_TAG)
+    _get_dual_at(dd.data_00, Val(3 * NVARS), DUAL_TAG)
 
 """
-    get_m1_dual(dd::DualData)
+    @inline get_m1_dual(dd::DualData)
 
 Returns a `ForwardDiff.Dual` constructed from `dd`, which contains `3*NVARS` and is interpreted as a Dual from one cell above.
 """
 @inline get_p1_dual(dd::DualData{NVARS,TNUMBER,DUAL_TAG}) where {NVARS,TNUMBER,DUAL_TAG} =
-    _get_dual_at(dd.p1_data, Val(3 * NVARS), DUAL_TAG)
+    _get_dual_at(dd.data_p1, Val(3 * NVARS), DUAL_TAG)
 
 """
-    function update_dual_data_value!(dd::DualData{NVARS,TNUMBER,DUAL_TAG}, value) where {NVARS,TNUMBER,DUAL_TAG}
+    @inline function update_dual_data_value!(dd::DualData{NVARS,TNUMBER,DUAL_TAG}, value) where {NVARS,TNUMBER,DUAL_TAG}
 
 Updates the scalar value of `dd` to `value`.
 """
@@ -152,7 +152,7 @@ Updates the scalar value of `dd` to `value`.
 end
 
 """
-    function update_dual_data_local!(dd::DualData{NVARS,TNUMBER,DUAL_TAG}, dual) where {NVARS,TNUMBER,DUAL_TAG<:ForwardDiff.Tag}
+    @inline function update_dual_data_local!(dd::DualData{NVARS,TNUMBER,DUAL_TAG}, dual) where {NVARS,TNUMBER,DUAL_TAG<:ForwardDiff.Tag}
 
 Updates the partial derivaties stored in `dd` with a Dual number `dual` with `NVARS` partial derivatives. 
 """
@@ -183,7 +183,7 @@ Updates the partial derivaties stored in `dd` with a Dual number `dual` with `NV
 end
 
 """
-    function update_dual_data_local!(dd::DualData{NVARS,TNUMBER,DUAL_TAG}, dual) where {NVARS,TNUMBER,DUAL_TAG<:ForwardDiff.Tag}
+    @inline function update_dual_data_local!(dd::DualData{NVARS,TNUMBER,DUAL_TAG}, dual) where {NVARS,TNUMBER,DUAL_TAG<:ForwardDiff.Tag}
 
 Updates the partial derivaties stored in `dd` with a Dual number `dual` with `3*NVARS` partial derivatives, which combines values of the present cell with the one above. This can no longer be cast as a local dual or a 3-point stencil dual from the cell below, so `dd.data_local` and `dd.data_m1` are poisoned with `NaN`. 
 """
@@ -218,7 +218,7 @@ Updates the partial derivaties stored in `dd` with a Dual number `dual` with `3*
 end
 
 """
-    function update_dual_data_mixed_m1!(dd::DualData{NVARS,TNUMBER,DUAL_TAG}, dual) where {NVARS,TNUMBER,DUAL_TAG<:ForwardDiff.Tag}
+    @inline function update_dual_data_mixed_m1!(dd::DualData{NVARS,TNUMBER,DUAL_TAG}, dual) where {NVARS,TNUMBER,DUAL_TAG<:ForwardDiff.Tag}
 
 Updates the partial derivaties stored in `dd` with a Dual number `dual` with `3*NVARS` partial derivatives, which combines values of the present cell with the one below. This can no longer be cast as a local dual or a 3-point stencil dual from the cell above, so `dd.data_local` and `dd.data_p1` are poisoned with `NaN`. 
 """
@@ -253,7 +253,7 @@ Updates the partial derivaties stored in `dd` with a Dual number `dual` with `3*
 end
 
 """
-    function update_dual_data_mixed_full!(dd::DualData{NVARS,TNUMBER,DUAL_TAG}, dual) where {NVARS,TNUMBER,DUAL_TAG<:ForwardDiff.Tag}
+    @inline function update_dual_data_mixed_full!(dd::DualData{NVARS,TNUMBER,DUAL_TAG}, dual) where {NVARS,TNUMBER,DUAL_TAG<:ForwardDiff.Tag}
 
 Updates the partial derivaties stored in `dd` with a Dual number `dual` with `3*NVARS` partial derivatives, which combines values of the present cell the one below and the one above. This can no longer be cast as a local dual or a 3-point stencil dual from below ar above, so `dd.data_local`, `dd.data_m1` and `dd.data_p1` are poisoned with `NaN`. 
 """
