@@ -61,7 +61,7 @@ function StellarModelProperties(nvars::Int, nz::Int, nextra::Int, nrates::Int, n
                                 ::Type{TN}, ::Type{internal_tag}) where {TN<:Real,internal_tag<:ForwardDiff.Tag}
 
     # define the types
-    DDTYPE = DualData{nvars + 1,3 * nvars + 1,TN,internal_tag}  # full dual arrays
+    DDTYPE = DualData{nvars,TN,internal_tag}  # full dual arrays
     TDL = typeof(ForwardDiff.Dual{internal_tag}(zero(TN), (zeros(TN, nvars))...))  # only the local duals
     TDF = typeof(ForwardDiff.Dual{internal_tag}(zero(TN), (zeros(TN, 3 * nvars))...))  # only the full duals
 
