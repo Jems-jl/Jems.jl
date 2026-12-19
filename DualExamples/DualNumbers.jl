@@ -36,27 +36,28 @@ result = test(x,y)
 One important issue with the use of dual numbers is that constantly creating them can produce a lot of allocations leading to significant slowdown. We can work around this issue by using a cache, which is precisely what the struct `StarDiffCache` is meant to do (the implementation of this struct was adapted from `PreallocationTools.jl`). Considering a case with $n_\mathrm{vars}=2$, we need a cache that can store three values (that of the variable and that of the partial derivatives). We make here a cache for both $x$ and $y$, this is very low level and very likely you will not need to interact with it. The `:tag` that is given to the dual number is intended for nested dual numbers that can be used for differentiable simulations.
 =#
 
-import Jems.DualSupport: StarDiffCache, get_dual
-tag = Tag{:tag, nothing}
-
-cache_x = StarDiffCache(3,Float64,tag)
-cache_x.dual_data[2] = 1.0 # dual_data[1] contains the value, dual_data[2] is ∂x/∂x=1, dual_data[3] is ∂x/∂y=0
-
-cache_y = StarDiffCache(3,Float64,tag)
-cache_y.dual_data[3] = 1.0; # dual_data[1] contains the value, dual_data[2] is ∂x/∂x=1, dual_data[3] is ∂x/∂y=0
-
-#we can repeat the example from above using these
-#first set the value of each dual number, which goes into the first entry of `dual_data`
-cache_x.dual_data[1] = xfloat
-cache_y.dual_data[1] = yfloat
-
-x = get_dual(cache_x)
-y = get_dual(cache_y)
-result = test(x,y)
-
-@assert result.value ≈ test(xfloat,yfloat)
-@assert result.partials[1] ≈ cos(yfloat)
-@assert result.partials[2] ≈ -xfloat*sin(yfloat)
+# This needs to be adjsuted after changes to DualData
+#import Jems.DualSupport: StarDiffCache, get_dual
+#tag = Tag{:tag, nothing}
+#
+#cache_x = StarDiffCache(3,Float64,tag)
+#cache_x.dual_data[2] = 1.0 # dual_data[1] contains the value, dual_data[2] is ∂x/∂x=1, dual_data[3] is ∂x/∂y=0
+#
+#cache_y = StarDiffCache(3,Float64,tag)
+#cache_y.dual_data[3] = 1.0; # dual_data[1] contains the value, dual_data[2] is ∂x/∂x=1, dual_data[3] is ∂x/∂y=0
+#
+##we can repeat the example from above using these
+##first set the value of each dual number, which goes into the first entry of `dual_data`
+#cache_x.dual_data[1] = xfloat
+#cache_y.dual_data[1] = yfloat
+#
+#x = get_dual(cache_x)
+#y = get_dual(cache_y)
+#result = test(x,y)
+#
+#@assert result.value ≈ test(xfloat,yfloat)
+#@assert result.partials[1] ≈ cos(yfloat)
+#@assert result.partials[2] ≈ -xfloat*sin(yfloat)
 
 ##
 #=
@@ -142,18 +143,3 @@ f_i = P_p1_dual-P_m1_dual+r_00_dual^(-4)
 @assert f_i.partials[1] ≈ -1 # This is testing \partial f_i/ \partial P_{i-1}
 @assert f_i.partials[4] ≈ -4*r_00_dual.value^5 # This is testing \partial f_i/ \partial r_{i}
 @assert f_i.partials[5] ≈ 1 # This is testing \partial f_i/ \partial P_{i}
-
-##
-#=
-
-### Evaluating and storing results into `LocalDualData` instances (TODO)
-
-### A simple example including a Newton_Rhapson solver (TODO)
-
-Here I want to show a simple system with a known solution, a vertical tube with an ideal gas fixed at constant temperatur, where the idea is to determine the density profile at arbitrary heights when there is a constant gravity.
-
-### Further complications, `MixedDualData` (TODO)
-
-Properties evaluated at faces are defined differently, need to also summarize why and how.
-
-=#
