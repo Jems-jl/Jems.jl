@@ -68,12 +68,12 @@ function StellarModel(nz::Int, nextra::Int,
                       use_static_arrays=true, number_type=Float64, internal_dual_tag=ForwardDiff.Tag{:internal, nothing},
                       properties_extra_type::Type{<:AbstractPropertiesExtra}=NullPropertiesExtra,
                       model_extra::AbstractModelExtra=NullModelExtra())
-    hydro_var_names = hydro_vars(equation_set)
+    hydro_var_names = hydro_vars(model_extra)
     nvars = length(hydro_var_names) + network.nspecies
 
     # var_names should also contain the name of species, we get them from the network
     var_names_full = vcat(hydro_var_names, network.species_names)
-    var_scaling_full = vcat(hydro_vars_scaling(equation_set), [:unity for i in 1:network.nspecies])
+    var_scaling_full = vcat(hydro_vars_scaling(model_extra), [:unity for i in 1:network.nspecies])
 
     # link var_names to the correct index so you can do ind_var[vari[:lnT]] = 'some temperature'
     vari::Dict{Symbol,Int} = Dict()
@@ -81,12 +81,12 @@ function StellarModel(nz::Int, nextra::Int,
         vari[var_names_full[i]] = i
     end
 
-    solver_data = build_solver_data_for_equation_set(equation_set, nvars, nz, nextra, use_static_arrays, number_type, internal_dual_tag)
+    solver_data = build_solver_data(model_extra, nvars, nz, nextra, use_static_arrays, number_type, internal_dual_tag)
 
     # properties
-    prv_step_props = build_properties_for_equation_set(equation_set, nvars, nz, nextra, network, vari, number_type, internal_dual_tag)
-    start_step_props = build_properties_for_equation_set(equation_set, nvars, nz, nextra, network, vari, number_type, internal_dual_tag)
-    props = build_properties_for_equation_set(equation_set, nvars, nz, nextra, network, vari, number_type, internal_dual_tag)
+    prv_step_props = build_properties(model_extra, nvars, nz, nextra, network, vari, number_type, internal_dual_tag,properties_extra_type)
+    start_step_props = build_properties(model_extra, nvars, nz, nextra, network, vari, number_type, internal_dual_tag,properties_extra_type)
+    props = build_properties(model_extra, nvars, nz, nextra, network, vari, number_type, internal_dual_tag,properties_extra_type)
 
     opt = Options()  # create options object
 

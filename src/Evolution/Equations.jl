@@ -248,7 +248,7 @@ function equation_composition(oz::OneZone, k::Int, iso_name::Symbol)
     return ((X00 - Xi) / oz.props.dt - dXdt_nuc)
 end
 
-function eval_cell_eqs!(sm::StellarModel, ::StellarModels.DefaultStellarEquationSet, k::Int)
+function eval_cell_eqs!(sm::StellarModel, model_extra::StellarModels.AbstractModelExtra, k::Int)
     sm.solver_data.eqs_duals[k, 1] = Evolution.equationHSE(sm, k)
     sm.solver_data.eqs_duals[k, 2] = Evolution.equationT(sm, k)
     sm.solver_data.eqs_duals[k, 3] = Evolution.equationContinuity(sm, k)
@@ -259,7 +259,7 @@ function eval_cell_eqs!(sm::StellarModel, ::StellarModels.DefaultStellarEquation
     end
 end
 
-function eval_cell_eqs!(oz::OneZone, ::StellarModels.DefaultOneZoneEquationSet, k::Int)
+function eval_cell_eqs!(oz::OneZone, model_extra::StellarModels.AbstractModelExtra, k::Int)
     # evaluate all composition equations
     for i = 1:(oz.network.nspecies)
         oz.solver_data.eqs_duals[k, i] = equation_composition(oz, k, oz.network.species_names[i])

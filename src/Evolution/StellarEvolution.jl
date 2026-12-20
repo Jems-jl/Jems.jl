@@ -35,17 +35,12 @@ end
 Evaluate the initial stellar model and populate the property buffers used to
 start the first evolutionary step.
 """
-function compute_starting_model_properties!(m::AbstractModel,
-                        evolver::DefaultEvolver=DefaultEvolver())
-    hook_before_evaluate_stellar_model_properties!(m, m.props, evolver)
-    StellarModels.evaluate_stellar_model_properties!(m, m.props)
-    hook_after_evaluate_stellar_model_properties!(m, m.props, evolver)
+function compute_starting_model_properties!(m::AbstractModel)
+    StellarModels.evaluate_model_properties!(m, m.props)
     StellarModels.cycle_props!(m)
     StellarModels.copy_scalar_properties!(m.start_step_props, m.prv_step_props)
     StellarModels.copy_mesh_properties!(m, m.start_step_props, m.prv_step_props)
-    hook_before_evaluate_stellar_model_properties!(m, m.start_step_props, evolver)
-    StellarModels.evaluate_stellar_model_properties!(m, m.start_step_props)
-    hook_after_evaluate_stellar_model_properties!(m, m.start_step_props, evolver)
+    StellarModels.evaluate_model_properties!(m, m.start_step_props)
     StellarModels.copy_scalar_properties!(m.props, m.start_step_props)
     StellarModels.copy_mesh_properties!(m, m.props, m.start_step_props)
 end

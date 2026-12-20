@@ -36,7 +36,7 @@ nextra = 100
 eos = EOS.IdealEOS(true)
 opacity = Opacity.SimpleElectronScatteringOpacity()
 turbulence = Turbulence.BasicMLT(1.0)
-sm = StellarModel(StellarModels.DefaultStellarEquationSet(), nz, nextra, net, eos, opacity, turbulence);
+sm = StellarModel(nz, nextra, net, eos, opacity, turbulence);
 
 ##
 #=
@@ -65,7 +65,7 @@ and then evaluate all differential equations and fill the Jacobian. We first ben
 the evaluation of model properties:
 =#
 @benchmark begin
-    StellarModels.evaluate_stellar_model_properties!($sm, $sm.props)
+    StellarModels.evaluate_model_properties!($sm, $sm.props)
 end
 
 ##

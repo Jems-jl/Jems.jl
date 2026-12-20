@@ -19,6 +19,27 @@ Substructure of Options containing controls relating to remeshing
 end
 
 """
+    mutable struct SolverOptions
+
+Substructure of Options containing controls relating to the Newton solver
+"""
+@kwdef mutable struct SolverOptions
+    newton_max_iter::Int = 100
+    newton_max_iter_first_step::Int = 5000
+    initial_model_scale_max_correction::Float64 = 3.0
+    scale_max_correction::Float64 = 0.5
+
+    relative_correction_tolerance::Float64 = 1e6 # measured in terms of variable epsilon, 1 would be machine precision limit, 1e16 is on the scale of the variable
+    maximum_residual_tolerance::Float64 = 1e-4
+
+    report_solver_progress::Bool = true
+    solver_progress_iter::Int = 50
+    report_retries::Bool = false
+
+    use_preconditioning::Bool = true
+end
+
+"""
     mutable struct TimestepOptions
 
 Substructure of Options containing controls relating to timestepping
@@ -93,13 +114,14 @@ Structure containing tweakable controls of Jems.
 """
 mutable struct Options
     remesh::RemeshOptions
+    solver::SolverOptions
     timestep::TimestepOptions
     termination::TerminationOptions
     io::IOOptions
     physics::PhysicsOptions
 
     function Options()
-        new(RemeshOptions(), TimestepOptions(),
+        new(RemeshOptions(), SolverOptions(), TimestepOptions(),
             TerminationOptions(), IOOptions(), PhysicsOptions())
     end
 end
@@ -117,7 +139,7 @@ function set_options!(opt::Options, toml_path::String)
     # Do this before anything is changed, in that way if the load will fail the
     # input is unmodified
     for key in keys(options_file)
-        if !(key in ["remesh", "timestep", "termination", "io", "physics"])
+        if !(key in ["remesh", "options", "timestep", "termination", "io", "physics"])
             throw(ArgumentError("Error while reading $toml_path. 
                     One of the sections on the TOML file provided ([$key]) is not valid."))
         end

@@ -46,35 +46,17 @@ end
 # add extra functionalities including extra termination conditions, extra time-step controls, etc 
 
 """
-    hook_termination_condition(model, evolver)
+    extra_termination_condition(model, evolver)
 
 Optional user-defined termination check. Return `nothing` to continue evolving,
 or return a value describing why the evolution should stop.
 """
-hook_termination_condition(model, evolver::AbstractEvolver) = nothing
+extra_termination_condition(model, evolver::AbstractEvolver) = nothing
 
 """
-    hook_before_evaluate_stellar_model_properties!(model, props, evolver)
-
-Optional hook run immediately before `props` are evaluated. The default method
-does nothing.
-"""
-hook_before_evaluate_stellar_model_properties!(model, props,
-                                          evolver::AbstractEvolver) = nothing
-
-"""
-    hook_after_evaluate_stellar_model_properties!(model, props, evolver)
-
-Optional hook run after `props` have been evaluated successfully. The default
-method does nothing.
-"""
-hook_after_evaluate_stellar_model_properties!(model, props,
-                                         evolver::AbstractEvolver) = nothing
-
-"""
-    hook_get_dt_next(model, evolver)
+    extra_get_dt_next(model, evolver)
 
 Return `nothing` to use the default timestep controller, or return the desired
 next timestep using user defined controls.
 """
-hook_get_dt_next(model, evolver::AbstractEvolver) = nothing
+extra_get_dt_next(model, evolver::AbstractEvolver) = nothing

@@ -61,7 +61,7 @@ function OneZone(network::NuclearNetwork, use_static_arrays=true,
         vari[var_names_full[i]] = i
     end
 
-    solver_data = build_solver_data_for_equation_set(equation_set, nvars, 1, 0, use_static_arrays, number_type, internal_dual_tag)
+    solver_data = build_solver_data(model_extra, nvars, 1, 0, use_static_arrays, number_type, internal_dual_tag)
 
     # properties
     prv_step_props = OneZoneProperties(nvars, length(network.reactions), network.nspecies,

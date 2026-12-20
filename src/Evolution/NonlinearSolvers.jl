@@ -8,39 +8,24 @@ abstract type AbstractNonlinearSolver end
 """
     NewtonSolver
 
-Standard Newton solver with correction limiting. Convergence tolerances and
-iteration limits are read from the model's solver options.
+Standard Newton solver with correction limiting.
 """
-Base.@kwdef struct NewtonSolver <: AbstractNonlinearSolver
-    newton_max_iter::Int = 100
-    newton_max_iter_first_step::Int = 5000
-    initial_model_scale_max_correction::Float64 = 3.0
-    scale_max_correction::Float64 = 0.5
-
-    relative_correction_tolerance::Float64 = 1e6 # measured in terms of variable epsilon, 1 would be machine precision limit, 1e16 is on the scale of the variable
-    maximum_residual_tolerance::Float64 = 1e-4
-
-    report_solver_progress::Bool = true
-    solver_progress_iter::Int = 50
-    report_retries::Bool = false
-
-    use_preconditioning::Bool = false
-end
+struct NewtonSolver <: AbstractNonlinearSolver end
 
 
 """
-    solve_step!(solver, model, evolver)
+    solve_step!(solver, model)
 
 Solve one implicit evolutionary step. Returns a named tuple containing
 `converged`, `reason`, and `iterations`. Model-specific methods are selected by
 multiple dispatch.
 """
-function solve_step!(m::TMODEL, solver::NewtonSolver) where {TMODEL<:AbstractModel}
+function solve_step!(m::AbstractModel, solver::NewtonSolver)
     # step loop
     m.solver_data.newton_iters = 0
     max_steps = m.props.model_number == 0 ?
-        solver.newton_max_iter_first_step :
-        solver.newton_max_iter
+        m.opt.solver.newton_max_iter_first_step :
+        m.opt.solver.newton_max_iter
     corr = @view m.solver_data.solver_corr[1:m.nvars*m.props.nz]
     equs = @view m.solver_data.eqs_numbers[1:m.nvars*m.props.nz]
     
@@ -70,9 +55,9 @@ function solve_step!(m::TMODEL, solver::NewtonSolver) where {TMODEL<:AbstractMod
 
             # scale correction
             if m.props.model_number == 0
-                correction_limit = solver.initial_model_scale_max_correction
+                correction_limit = m.opt.solver.initial_model_scale_max_correction
             else
-                correction_limit = solver.scale_max_correction
+                correction_limit = m.opt.solver.scale_max_correction
             end
             correction_multiplier = 1.0
             for j in 1:m.nvars
@@ -106,13 +91,13 @@ function solve_step!(m::TMODEL, solver::NewtonSolver) where {TMODEL<:AbstractMod
             res_equ =mod1(i_res, m.nvars)
 
             #reporting
-            if solver.report_solver_progress &&
-                i % solver.solver_progress_iter == 0
+            if m.opt.solver.report_solver_progress &&
+                i % m.opt.solver.solver_progress_iter == 0
                 @show m.props.model_number, i, rel_corr, signed_max_corr, corr_nz, corr_equ, max_res, res_nz, res_equ
             end
             #check if tolerances are satisfied
-            if rel_corr < solver.relative_correction_tolerance &&
-                    max_res < solver.maximum_residual_tolerance
+            if rel_corr < m.opt.solver.relative_correction_tolerance &&
+                    max_res < m.opt.solver.maximum_residual_tolerance
                 if m.props.model_number == 0
                     println("Found first model")
                 end
