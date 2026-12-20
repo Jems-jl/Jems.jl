@@ -245,6 +245,11 @@ function equation_composition(oz::OneZone, k::Int, iso_name::Symbol)
         dXdt_nuc += rate * reaction_out[2] * Chem.isotope_list[iso_name].A * AMU
     end
     Xi = get_value(oz.prv_step_props.xa[oz.network.xa_index[iso_name]])  # is never a dual!!
+
+    if iso_name==:H1
+        @show (X00 - Xi).value, X00.value, Xi
+    end
+
     return ((X00 - Xi) / oz.props.dt - dXdt_nuc)
 end
 

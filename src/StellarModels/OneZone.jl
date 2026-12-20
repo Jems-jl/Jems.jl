@@ -42,6 +42,8 @@ Structure definition of a model having one internal zone.
     extra::TMExtra
 end
 
+@inline has_mesh(::OneZone) = false
+
 """
     OneZone(varnames::Vector{Symbol}, composition_equation::Function,
                 nvars::Int, nspecies::Int)
@@ -65,6 +67,8 @@ function OneZone(network::NuclearNetwork, use_static_arrays=true,
 
     # properties
     prv_step_props = OneZoneProperties(nvars, length(network.reactions), network.nspecies,
+                                            number_type, internal_dual_tag, properties_extra_type)
+    start_step_props = OneZoneProperties(nvars, length(network.reactions), network.nspecies,
                                             number_type, internal_dual_tag, properties_extra_type)
     props = OneZoneProperties(nvars, length(network.reactions), network.nspecies,
                                             number_type, internal_dual_tag, properties_extra_type)

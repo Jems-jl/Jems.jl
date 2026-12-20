@@ -56,6 +56,14 @@ differentiation, `TEOS` for the type of EOS being used and `TKAP` for the type o
 end
 
 """
+    @inline has_mesh(::StellarModel)
+
+Inline function that indicates if `StellarModel` has a mesh.
+Used to differentiate in the evolution loop.
+"""
+@inline has_mesh(::StellarModel) = true
+
+"""
     StellarModel(varnames::Vector{Symbol}, structure_equations::Vector{Function},
                 nvars::Int, nspecies::Int, nz::Int, eos::AbstractEOS, opacity::AbstractOpacity)
 
@@ -112,27 +120,27 @@ function StellarModel(nz::Int, nextra::Int,
 end
 
 """
-    cycle_props!(sm::StellarModel)
+    cycle_props!(sm::AbstractModel)
 
-Moves the model properties of the StellarModel `sm` over one state:
+Moves the model properties of the model `m` over one state:
 start_step_props -> props -> prv_step_props -> start_step_props
 """
-function cycle_props!(sm::StellarModel)
-    temp_props = sm.prv_step_props
-    sm.prv_step_props = sm.props
-    sm.props = sm.start_step_props
-    sm.start_step_props = temp_props
+function cycle_props!(m::AbstractModel)
+    temp_props = m.prv_step_props
+    m.prv_step_props = m.props
+    m.props = m.start_step_props
+    m.start_step_props = temp_props
 end
 
 """
-    uncycle_props!(sm::StellarModel)
+    uncycle_props!(m::AbstractModel)
 
-Moves the model properties of the StellarModel `sm` back one state:
+Moves the model properties of the model `m` back one state:
 start_step_props <- props <- prv_step_props <- start_step_props
 """
-function uncycle_props!(sm::StellarModel)
-    temp_props = sm.props
-    sm.props = sm.prv_step_props
-    sm.prv_step_props = sm.start_step_props
-    sm.start_step_props = temp_props
+function uncycle_props!(m::AbstractModel)
+    temp_props = m.props
+    m.props = m.prv_step_props
+    m.prv_step_props = m.start_step_props
+    m.start_step_props = temp_props
 end

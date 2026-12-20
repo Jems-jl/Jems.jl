@@ -18,5 +18,7 @@ include("IO.jl")
 include("PolytropeInitialCondition.jl")
 include("AdiabaticInitialCondition.jl")
 include("Remesher.jl")
+include("Timesteps.jl")
+include("Termination.jl")
 
 end  # module StellarModels

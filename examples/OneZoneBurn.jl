@@ -29,7 +29,7 @@ net = merge_nuclear_networks([NuclearNetworks.networks[:JINA_PPI],
                               NuclearNetworks.networks[:JINA_CNOII],
                               ])
 
-oz = OneZone(DefaultOneZoneEquationSet(), net);
+oz = OneZone(net);
 
 ##
 #=
@@ -82,12 +82,13 @@ end
 StellarModels.set_options!(oz.opt, "./example_options.toml")
 
 using GLMakie
+GLMakie.activate!()
 set_theme!(Plotting.basic_theme())
 f = Figure(size=(1400,750))
 plots = [Plotting.HistoryPlot(f[1,1], oz, x_name="age", y_name="H1", othery_name="He4", link_yaxes=true)]
 plotter = Plotting.Plotter(fig=f,plots=plots)
 
-Evolution.do_one_zone_burn!(oz, plotter=plotter)
+Evolution.do_evolution_loop!(oz, plotter=plotter)
 
 ##
 using CairoMakie, LaTeXStrings

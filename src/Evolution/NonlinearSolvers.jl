@@ -20,7 +20,7 @@ Solve one implicit evolutionary step. Returns a named tuple containing
 `converged`, `reason`, and `iterations`. Model-specific methods are selected by
 multiple dispatch.
 """
-function solve_step!(m::AbstractModel, solver::NewtonSolver)
+function solve_step!(m::AbstractModel, ::NewtonSolver)
     # step loop
     m.solver_data.newton_iters = 0
     max_steps = m.props.model_number == 0 ?
@@ -44,7 +44,6 @@ function solve_step!(m::AbstractModel, solver::NewtonSolver)
     for i = 1:max_steps
       
         try
-
             block_tridiagonal_solver!(m, m.solver_data)  # here as well
 
             (abs_max_corr, i_corr) = findmax(abs, corr)
@@ -63,7 +62,8 @@ function solve_step!(m::AbstractModel, solver::NewtonSolver)
             for j in 1:m.nvars
                 sub_corr = @view m.solver_data.solver_corr[j:m.nvars:(m.nvars*(m.props.nz-1)+j)]
                 max_sub_corr = maximum(abs, sub_corr)
-                if m.var_scaling[j] == :log || m.var_scaling[j] == :unity
+                # default to treating variable scaling as unity when doing OneZone
+                if !StellarModels.has_mesh(m) || m.var_scaling[j] == :log || m.var_scaling[j] == :unity
                     correction_multiplier = min(correction_multiplier,
                                                     correction_limit/max_sub_corr)
                 elseif m.var_scaling[j] == :maxval

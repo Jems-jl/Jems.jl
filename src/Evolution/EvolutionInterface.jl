@@ -40,23 +40,3 @@ function DefaultEvolver(; solver=NewtonSolver(), max_timestep_retries=10,
     return DefaultEvolver(solver, max_timestep_retries, 0, 0.0, true, true,
                           skip_remesh_steps, 0)
 end
-
-# Hook functions 
-# These functions in general return nothing but user can modify them from outside to
-# add extra functionalities including extra termination conditions, extra time-step controls, etc 
-
-"""
-    extra_termination_condition(model, evolver)
-
-Optional user-defined termination check. Return `nothing` to continue evolving,
-or return a value describing why the evolution should stop.
-"""
-extra_termination_condition(model, model_extra::StellarModels.AbstractModelExtra) = nothing
-
-"""
-    extra_get_dt_next(model, evolver)
-
-Return `nothing` to use the default timestep controller, or return the desired
-next timestep using user defined controls.
-"""
-extra_get_dt_next(model, model_extra::StellarModels.AbstractModelExtra) = nothing

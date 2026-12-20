@@ -26,6 +26,14 @@ function build_solver_data(extra::AbstractModelExtra, nvars, nz, nextra, use_sta
     return ThomasSolverData(nvars, nz, nextra, use_static_arrays, number_type, internal_dual_tag)
 end
 
+function extra_check_termination_condition(m::AbstractModel, extra::AbstractModelExtra)
+    return (reason="", stop=false)
+end
+
+function extra_get_dt_next(m::AbstractModel, extra::AbstractModelExtra)
+    return floatmax() # this will be above any other suggested dt
+end
+
 abstract type AbstractPropertiesExtra end
 struct NullPropertiesExtra<:AbstractPropertiesExtra end
 

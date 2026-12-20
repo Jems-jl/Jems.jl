@@ -1,48 +1,27 @@
 """
-    get_dt_next(sm)
-
-Compute the next stellar timestep from changes in surface radius, temperature,
-and central hydrogen abundance, subject to the configured timestep growth and
-reduction limits.
-"""
-function get_dt_next(sm::StellarModel)
-    dt_next = sm.props.dt
-
-    radius = exp(get_value(sm.props.lnr[sm.props.nz]))
-    old_radius = exp(get_value(sm.prv_step_props.lnr[sm.prv_step_props.nz]))
-    delta_radius = abs(radius - old_radius) / radius
-
-    temperature = exp(get_value(sm.props.lnT[sm.props.nz]))
-    old_temperature = exp(get_value(sm.prv_step_props.lnT[sm.prv_step_props.nz]))
-    delta_temperature = abs(temperature - old_temperature) / temperature
-
-    hydrogen = get_value(sm.props.xa[1, sm.network.xa_index[:H1]])
-    old_hydrogen = get_value(sm.prv_step_props.xa[1, sm.network.xa_index[:H1]])
-    delta_hydrogen = abs(hydrogen - old_hydrogen)
-
-    dt_radius = dt_next * sm.opt.timestep.delta_R_limit / delta_radius
-    dt_temperature = dt_next * sm.opt.timestep.delta_Tc_limit / delta_temperature
-    dt_hydrogen = dt_next * sm.opt.timestep.delta_Xc_limit / delta_hydrogen
-    minimum_dt = dt_next * sm.opt.timestep.dt_max_decrease
-    proposed_dt = min(sm.opt.timestep.dt_max_increase * dt_next,
-                      dt_radius, dt_temperature, dt_hydrogen)
-    return max(proposed_dt, minimum_dt)
-end
-
-"""
-    compute_starting_model_properties!(m, evolver=DefaultEvolver())
+    compute_starting_model_properties!(m::AbstractModel)
 
 Evaluate the initial stellar model and populate the property buffers used to
 start the first evolutionary step.
 """
 function compute_starting_model_properties!(m::AbstractModel)
-    StellarModels.evaluate_model_properties!(m, m.props)
-    StellarModels.cycle_props!(m)
-    StellarModels.copy_scalar_properties!(m.start_step_props, m.prv_step_props)
-    StellarModels.copy_mesh_properties!(m, m.start_step_props, m.prv_step_props)
-    StellarModels.evaluate_model_properties!(m, m.start_step_props)
-    StellarModels.copy_scalar_properties!(m.props, m.start_step_props)
-    StellarModels.copy_mesh_properties!(m, m.props, m.start_step_props)
+    if StellarModels.has_mesh(m)
+        StellarModels.evaluate_model_properties!(m, m.props)
+        StellarModels.cycle_props!(m)
+        StellarModels.copy_scalar_properties!(m.start_step_props, m.prv_step_props)
+        StellarModels.copy_mesh_properties!(m, m.start_step_props, m.prv_step_props)
+        StellarModels.evaluate_model_properties!(m, m.start_step_props)
+        StellarModels.copy_scalar_properties!(m.props, m.start_step_props)
+        StellarModels.copy_mesh_properties!(m, m.props, m.start_step_props)
+    else
+        StellarModels.evaluate_model_properties!(m, m.props)
+        StellarModels.cycle_props!(m)
+        StellarModels.copy_scalar_properties!(m.props, m.prv_step_props)
+        # copy_mesh_properties! will take care of copying the vector with the independent variables
+        # even when the model formally has no mesh
+        StellarModels.copy_mesh_properties!(m, m.props, m.prv_step_props)
+        StellarModels.evaluate_model_properties!(m, m.props)
+    end
 end
 
 """
@@ -54,29 +33,37 @@ also selects the remeshed or original-mesh retry path.
 function prepare_step!(m::AbstractModel, evolver::DefaultEvolver)
     if evolver.starting_new_step
         evolver.base_timestep = m.props.dt_next
-        if evolver.skip_remesh_steps_remaining > 0
-            evolver.use_remeshing = false
-            evolver.skip_remesh_steps_remaining -= 1
-        else
-            evolver.use_remeshing = m.opt.remesh.do_remesh
+        if StellarModels.has_mesh(m)
+            if evolver.skip_remesh_steps_remaining > 0
+                evolver.use_remeshing = false
+                evolver.skip_remesh_steps_remaining -= 1
+            else
+                evolver.use_remeshing = m.opt.remesh.do_remesh
+            end
         end
         evolver.timestep_retry_count = 0
         evolver.starting_new_step = false
     end
     StellarModels.cycle_props!(m)
+    @show get_value(m.prv_step_props.xa[m.network.xa_index[:H1]])
 
-    if m.opt.remesh.do_remesh && evolver.use_remeshing
-        StellarModels.remesher!(m)
+    if StellarModels.has_mesh(m)
+        if m.opt.remesh.do_remesh && evolver.use_remeshing
+            StellarModels.remesher!(m)
+        else
+            StellarModels.copy_mesh_properties!(m, m.start_step_props,
+                                                m.prv_step_props)
+        end
+        StellarModels.copy_scalar_properties!(m.start_step_props, m.prv_step_props)
+        StellarModels.evaluate_model_properties!(m, m.start_step_props)
+        m.start_step_props.dt = m.prv_step_props.dt_next
+        StellarModels.copy_scalar_properties!(m.props, m.start_step_props)
+        StellarModels.copy_mesh_properties!(m, m.props, m.start_step_props)
     else
-        StellarModels.copy_mesh_properties!(m, m.start_step_props,
-                                            m.prv_step_props)
+        StellarModels.copy_scalar_properties!(m.props, m.prv_step_props)
+        StellarModels.copy_mesh_properties!(m, m.props, m.prv_step_props)
+        m.props.dt = m.prv_step_props.dt_next
     end
-
-    StellarModels.copy_scalar_properties!(m.start_step_props, m.prv_step_props)
-    StellarModels.evaluate_model_properties!(m, m.start_step_props)
-    m.start_step_props.dt = m.prv_step_props.dt_next
-    StellarModels.copy_scalar_properties!(m.props, m.start_step_props)
-    StellarModels.copy_mesh_properties!(m, m.props, m.start_step_props)
 end
 
 """
@@ -103,19 +90,21 @@ end
 Restore a failed trial and select the next recovery attempt. Returns `true`
 when another attempt should be made and `false` when retries are exhausted.
 """
-function retry_step!(m::AbstractModel, evolver::DefaultEvolver, ::NamedTuple)
+function retry_step!(m::AbstractModel, evolver::DefaultEvolver)
     StellarModels.uncycle_props!(m)
 
     if evolver.timestep_retry_count < evolver.max_timestep_retries
         evolver.timestep_retry_count += 1
         m.props.dt_next *= m.opt.timestep.dt_retry_decrease
-        mesh = evolver.use_remeshing ? "remeshed" : "original"
-        println("Retrying $mesh mesh with timestep retry " *
-                "$(evolver.timestep_retry_count)/$(evolver.max_timestep_retries)")
+        if StellarModels.has_mesh(m)
+            mesh = evolver.use_remeshing ? "remeshed" : "original"
+            println("Retrying $mesh mesh with timestep retry " *
+                    "$(evolver.timestep_retry_count)/$(evolver.max_timestep_retries)")
+        end
         return true
     end
 
-    if evolver.use_remeshing
+    if StellarModels.has_mesh(m) && evolver.use_remeshing
         evolver.use_remeshing = false
         evolver.timestep_retry_count = 0
         evolver.skip_remesh_steps_remaining = evolver.skip_remesh_steps
@@ -142,7 +131,7 @@ end
 Evolve `m` until a built-in or user-defined termination condition is reached,
 or until the nonlinear solver exhausts its recovery attempts.
 """
-function do_evolution_loop!(m::StellarModel;
+function do_evolution_loop!(m::AbstractModel;
                             plotter::TPLOTTER=Plotting.NullPlotter(),
                             max_retries_in_a_row=10,
                             evolver=DefaultEvolver(
@@ -164,7 +153,7 @@ function do_evolution_loop!(m::StellarModel;
             result = solve_step!(m, evolver.solver)
 
             if !result.converged
-                retrying = retry_step!(m, evolver, result)
+                retrying = retry_step!(m, evolver)
                 trial_active = false
                 retrying && continue
                 println("Terminating evolution: ", result.reason)
@@ -174,35 +163,13 @@ function do_evolution_loop!(m::StellarModel;
             trial_active = false
             accept_step!(m, evolver, plotter)
 
-            # Check termination conditions.
-            if m.props.model_number > m.opt.termination.max_model_number
-                StellarModels.write_terminal_info(m; now=true)
-                println("Reached maximum model number")
-                break
-            end
-            if exp(get_value(m.props.lnT[1])) > m.opt.termination.max_center_T
-                StellarModels.write_terminal_info(m; now=true)
-                println("Reached maximum central temperature")
-                break
-            end
-            if get_value(m.props.xa[1, m.network.xa_index[:H1]]) < m.opt.termination.min_center_X
-                StellarModels.write_terminal_info(m; now=true)
-                println("Reached minimum central hydrogen abundance")
+            terminate = StellarModels.check_termination_condition(m)
+            if terminate[:stop]
+                println(terminate[:reason])
                 break
             end
 
-            # User-provided termination hooks run after the regular checks.
-            hook_reason = extra_termination_condition(m, m.extra)
-
-            if hook_reason !== nothing
-                StellarModels.write_terminal_info(m; now=true)
-                println("Terminating evolution: ", hook_reason)
-                break
-            end
-
-            m.props.dt_next = get_dt_next(m)
-            hook_dt_next = extra_get_dt_next(m, m.extra)
-            hook_dt_next !== nothing && (m.props.dt_next = hook_dt_next)
+            m.props.dt_next = StellarModels.get_dt_next(m)
         end
     finally
         trial_active && StellarModels.uncycle_props!(m)
