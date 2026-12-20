@@ -193,7 +193,7 @@ end
 function OneZoneProperties(nvars::Int, nrates::Int, nspecies::Int,
                             ::Type{TN}, ::Type{internal_tag}, ::Type{TPExtra}) where {TN<:Real, internal_tag<:ForwardDiff.Tag, TPExtra<:AbstractPropertiesExtra}
     # define the types
-    DDTYPE = DualData{nvars + 1,3 * nvars + 1,TN, internal_tag}  # full dual arrays
+    DDTYPE = DualData{nvars,TN, internal_tag}  # full dual arrays
     TDL = typeof(ForwardDiff.Dual{internal_tag}(zero(TN), (zeros(TN, nvars))...))  # only the local duals
 
     # create the vector containing the independent variables
