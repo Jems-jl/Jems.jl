@@ -79,7 +79,22 @@ high_T_collection = OpacityTableCollector( "MESA_data/kap_data","oplib_agss09",)
 opacity = CompositeOpacity(low_T_collection, high_T_collection, 3.8, 4.2)
 turbulence = Turbulence.BasicMLT(2.0)
 
-sm = StellarModel( StellarModels.DefaultStellarEquationSet(),nz, nextra, net, eos_table, opacity, turbulence,);
+@kwdef struct MyExtra<:StellarModels.AbstractModelExtra
+    model_limit = 200
+    timestep_cap = 1e1 * SECYEAR
+end
+# Hook configuration example for timestep control, termination control 
+"""Stop this example through the user termination hook."""
+function StellarModels.extra_check_termination_condition( sm::StellarModel, extra::MyExtra)
+    sm.props.model_number >= extra.model_limit && return (stop=true, reason="extra model limit condition")
+    return (stop=false, reason="")
+end
+"""Cap the default timestep"""
+function StellarModels.extra_get_dt_next(sm::StellarModel, extra::MyExtra)
+    return extra.timestep_cap
+end
+
+sm = StellarModel( nz, nextra, net, eos_table, opacity, turbulence; model_extra=MyExtra());
 
 ##
 # Standard model options remain in the TOML file. Recovery behavior that is
@@ -133,22 +148,6 @@ rm(sm.opt.io.hdf5_history_filename; force=true)
 rm(sm.opt.io.hdf5_profile_filename; force=true)
 
 
-##
-# Hook configuration example for timestep control, termination control 
-const HOOK_MODEL_LIMIT = 200
-const HOOK_TIMESTEP_CAP = 1e6 * SECYEAR
-
-"""Stop this example through the user termination hook."""
-function Evolution.hook_termination_condition( sm::StellarModel, ::Evolution.DefaultEvolver,)
-    sm.props.model_number >= HOOK_MODEL_LIMIT && return :example_model_limit
-    return nothing
-end
-
-"""Cap the default timestep after it has been computed by Jems."""
-function Evolution.hook_get_dt_next(sm::StellarModel, ::Evolution.DefaultEvolver,)
-    sm.props.dt_next > HOOK_TIMESTEP_CAP && return HOOK_TIMESTEP_CAP
-    return nothing
-end
 
 
 ##
@@ -180,4 +179,4 @@ n = 3
 StellarModels.n_polytrope_initial_condition!(n, sm, nz, 0.7154, 0.0142, 0.0, Chem.abundance_lists[:ASG_09], 
                                              1 * MSUN, 20 * RSUN; initial_dt=0.01 * SECYEAR)
 
-@time Evolution.do_evolution_loop!(sm, plotter=plotter);
+@time Evolution.do_evolution_loop!(sm, plotter=plotter, evolver=evolver);

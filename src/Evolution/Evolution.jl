@@ -9,6 +9,5 @@ include("LinearSolver.jl")
 include("NonlinearSolvers.jl")
 include("EvolutionInterface.jl")
 include("StellarEvolution.jl")
-include("OneZoneEvolution.jl")
 
 end  # module Evolution
