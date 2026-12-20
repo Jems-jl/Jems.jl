@@ -76,6 +76,11 @@ function StellarModel(nz::Int, nextra::Int,
                       use_static_arrays=true, number_type=Float64, internal_dual_tag=ForwardDiff.Tag{:internal, nothing},
                       properties_extra_type::Type{<:AbstractPropertiesExtra}=NullPropertiesExtra,
                       model_extra::AbstractModelExtra=NullModelExtra())
+
+    if use_static_arrays && !isbitstype(number_type)
+        throw(ArgumentError("Provided number type $number_type has isbitstype equal to false and cannot be used with static arrays. Provide the constructor with use_static_arrays=false to construct the model."))
+    end
+
     hydro_var_names = hydro_vars(model_extra)
     nvars = length(hydro_var_names) + network.nspecies
 

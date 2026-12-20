@@ -55,6 +55,11 @@ function OneZone(network::NuclearNetwork, use_static_arrays=true,
                     number_type=Float64, internal_dual_tag=ForwardDiff.Tag{:internal, nothing},
                       properties_extra_type::Type{<:AbstractPropertiesExtra}=NullPropertiesExtra,
                       model_extra::AbstractModelExtra=NullModelExtra())
+
+    if use_static_arrays && !isbitstype(number_type)
+        throw(ArgumentError("Provided number type $number_type has isbitstype equal to false and cannot be used with static arrays. Provide the constructor with use_static_arrays=false to construct the model."))
+    end
+
     nvars = network.nspecies
     var_names_full = network.species_names
     # link var_names to the correct index so you can do ind_var[vari[:lnT]] = 'some temperature'
