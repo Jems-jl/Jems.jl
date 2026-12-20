@@ -67,7 +67,7 @@ function remesher!(sm::StellarModel)
             varnew_up = view(ssp.ind_vars,
                               ((i+extra_cells-1)*sm.nvars+1):((i+extra_cells-1)*sm.nvars+sm.nvars))
             # populate the new values based on the old ones
-            remesh_splitting(sm.equation_set, sm, i, dm_m1, dm_00, dm_p1, var_m1, var_00, var_p1, varnew_low, varnew_up)
+            remesh_splitting(sm.extra, sm, i, dm_m1, dm_00, dm_p1, var_m1, var_00, var_p1, varnew_low, varnew_up)
 
             ssp.m[i+extra_cells] = psp.m[i]
             ssp.m[i+extra_cells-1] = psp.m[i]-0.5*psp.dm[i]

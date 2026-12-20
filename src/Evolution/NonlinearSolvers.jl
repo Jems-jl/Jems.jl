@@ -31,7 +31,7 @@ function solve_step!(m::AbstractModel, solver::NewtonSolver)
     
     # evaluate the equations for the first step
     try 
-        StellarModels.evaluate_stellar_model_properties!(m, m.props)
+        StellarModels.evaluate_model_properties!(m, m.props)
         eval_jacobian_eqs!(m)  # heavy lifting happens here!]
     catch e
         e isa InterruptException && rethrow()
@@ -83,7 +83,7 @@ function solve_step!(m::AbstractModel, solver::NewtonSolver)
             m.solver_data.newton_iters = i
 
             # evaluate the equations after correction and get residuals
-            StellarModels.evaluate_stellar_model_properties!(m, m.props)
+            StellarModels.evaluate_model_properties!(m, m.props)
             eval_jacobian_eqs!(m)  # heavy lifting happens here!
 
             (max_res, i_res) = findmax(abs, equs)

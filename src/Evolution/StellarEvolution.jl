@@ -73,9 +73,7 @@ function prepare_step!(m::AbstractModel, evolver::DefaultEvolver)
     end
 
     StellarModels.copy_scalar_properties!(m.start_step_props, m.prv_step_props)
-    hook_before_evaluate_stellar_model_properties!(m, m.start_step_props, evolver)
-    StellarModels.evaluate_stellar_model_properties!(m, m.start_step_props)
-    hook_after_evaluate_stellar_model_properties!(m, m.start_step_props, evolver)
+    StellarModels.evaluate_model_properties!(m, m.start_step_props)
     m.start_step_props.dt = m.prv_step_props.dt_next
     StellarModels.copy_scalar_properties!(m.props, m.start_step_props)
     StellarModels.copy_mesh_properties!(m, m.props, m.start_step_props)
@@ -93,9 +91,7 @@ function accept_step!(m::AbstractModel, evolver::DefaultEvolver, plotter)
     m.props.time += m.props.dt
     m.props.model_number += 1
 
-    hook_before_evaluate_stellar_model_properties!(m, m.props, evolver)
-    StellarModels.evaluate_stellar_model_properties!(m, m.props)
-    hook_after_evaluate_stellar_model_properties!(m, m.props, evolver)
+    StellarModels.evaluate_model_properties!(m, m.props)
     StellarModels.write_data(m, eltype(m.props.ind_vars))
     StellarModels.write_terminal_info(m)
     update_plotter!(plotter, m)
@@ -158,14 +154,14 @@ function do_evolution_loop!(m::StellarModel;
     evolver.starting_new_step = true
     evolver.skip_remesh_steps_remaining = 0
     StellarModels.create_output_files!(m, eltype(m.props.ind_vars))
-    compute_starting_model_properties!(m, evolver)
+    compute_starting_model_properties!(m)
 
     trial_active = false
     try
         while true
             trial_active = true
             prepare_step!(m, evolver)
-            result = solve_step!(evolver.solver, m, evolver)
+            result = solve_step!(m, evolver.solver)
 
             if !result.converged
                 retrying = retry_step!(m, evolver, result)
@@ -196,7 +192,7 @@ function do_evolution_loop!(m::StellarModel;
             end
 
             # User-provided termination hooks run after the regular checks.
-            hook_reason = hook_termination_condition(m, evolver)
+            hook_reason = extra_termination_condition(m, m.extra)
 
             if hook_reason !== nothing
                 StellarModels.write_terminal_info(m; now=true)
@@ -205,7 +201,7 @@ function do_evolution_loop!(m::StellarModel;
             end
 
             m.props.dt_next = get_dt_next(m)
-            hook_dt_next = hook_get_dt_next(m, evolver)
+            hook_dt_next = extra_get_dt_next(m, m.extra)
             hook_dt_next !== nothing && (m.props.dt_next = hook_dt_next)
         end
     finally

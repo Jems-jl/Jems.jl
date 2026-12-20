@@ -51,7 +51,7 @@ end
 Optional user-defined termination check. Return `nothing` to continue evolving,
 or return a value describing why the evolution should stop.
 """
-extra_termination_condition(model, evolver::AbstractEvolver) = nothing
+extra_termination_condition(model, model_extra::StellarModels.AbstractModelExtra) = nothing
 
 """
     extra_get_dt_next(model, evolver)
@@ -59,4 +59,4 @@ extra_termination_condition(model, evolver::AbstractEvolver) = nothing
 Return `nothing` to use the default timestep controller, or return the desired
 next timestep using user defined controls.
 """
-extra_get_dt_next(model, evolver::AbstractEvolver) = nothing
+extra_get_dt_next(model, model_extra::StellarModels.AbstractModelExtra) = nothing
