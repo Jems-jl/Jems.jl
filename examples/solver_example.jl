@@ -147,9 +147,6 @@ StellarModels.set_options!(sm.opt, "./solver_example_options.toml")
 rm(sm.opt.io.hdf5_history_filename; force=true)
 rm(sm.opt.io.hdf5_profile_filename; force=true)
 
-
-
-
 ##
 # The evolver selects the nonlinear solver and controls recovery from failed
 # steps. If remeshed attempts are exhausted, the current step is retried on the
@@ -171,7 +168,6 @@ plots = [Plotting.HRPlot(f[1,1]),
          Plotting.HistoryPlot(f[1,3], sm, x_name="age", y_name="X_center", othery_name="Y_center", link_yaxes=true),
          Plotting.ProfilePlot(f[2,3], sm, x_name="mass", y_name="log10_rho", othery_name="log10_T")]
 plotter = Plotting.Plotter(fig=f,plots=plots)
-
 
 ##
 # Initial model and evolution.
