@@ -7,20 +7,19 @@ start the first evolutionary step.
 function compute_starting_model_properties!(m::AbstractModel)
     if StellarModels.has_mesh(m)
         StellarModels.evaluate_model_properties!(m, m.props)
-        StellarModels.cycle_props!(m)
-        StellarModels.copy_scalar_properties!(m.start_step_props, m.prv_step_props)
-        StellarModels.copy_mesh_properties!(m, m.start_step_props, m.prv_step_props)
+        StellarModels.copy_scalar_properties!(m.start_step_props, m.props)
+        StellarModels.copy_mesh_properties!(m, m.start_step_props, m.props)
         StellarModels.evaluate_model_properties!(m, m.start_step_props)
-        StellarModels.copy_scalar_properties!(m.props, m.start_step_props)
-        StellarModels.copy_mesh_properties!(m, m.props, m.start_step_props)
+        StellarModels.copy_scalar_properties!(m.prv_step_props, m.props)
+        StellarModels.copy_mesh_properties!(m, m.prv_step_props, m.props)
+        StellarModels.evaluate_model_properties!(m, m.prv_step_props)
     else
         StellarModels.evaluate_model_properties!(m, m.props)
-        StellarModels.cycle_props!(m)
-        StellarModels.copy_scalar_properties!(m.props, m.prv_step_props)
+        StellarModels.copy_scalar_properties!(m.prv_step_props, m.props)
+        StellarModels.copy_mesh_properties!(m, m.prv_step_props, m.props)
         # copy_mesh_properties! will take care of copying the vector with the independent variables
         # even when the model formally has no mesh
-        StellarModels.copy_mesh_properties!(m, m.props, m.prv_step_props)
-        StellarModels.evaluate_model_properties!(m, m.props)
+        StellarModels.evaluate_model_properties!(m, m.prv_step_props)
     end
 end
 
@@ -45,7 +44,6 @@ function prepare_step!(m::AbstractModel, evolver::DefaultEvolver)
         evolver.starting_new_step = false
     end
     StellarModels.cycle_props!(m)
-    @show get_value(m.prv_step_props.xa[m.network.xa_index[:H1]])
 
     if StellarModels.has_mesh(m)
         if m.opt.remesh.do_remesh && evolver.use_remeshing
@@ -62,6 +60,7 @@ function prepare_step!(m::AbstractModel, evolver::DefaultEvolver)
     else
         StellarModels.copy_scalar_properties!(m.props, m.prv_step_props)
         StellarModels.copy_mesh_properties!(m, m.props, m.prv_step_props)
+        StellarModels.evaluate_model_properties!(m, m.props)
         m.props.dt = m.prv_step_props.dt_next
     end
 end

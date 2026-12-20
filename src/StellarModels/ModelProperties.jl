@@ -169,7 +169,6 @@ end
     time::TN  # Age of the model (s)
     model_number::Int
     nz = 1  # duh; however  solver needs to know what nz is
-    mstar = 0
 
     # T and ρ for the zone
     T::TN
