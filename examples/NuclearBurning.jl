@@ -31,12 +31,22 @@ which combines approximations for bound-free, free-free, H- and electron scatter
 ##
 
 net = NuclearNetwork([:H1, :He4, :C12, :N14, :O16], [(:kipp_rates, :kipp_pp), (:kipp_rates, :kipp_cno)])
+net = merge_nuclear_networks([NuclearNetworks.networks[:JINA_PPI],
+                              NuclearNetworks.networks[:JINA_PPII],
+                              NuclearNetworks.networks[:JINA_PPIII],
+                              NuclearNetworks.networks[:JINA_PPIV],
+                              NuclearNetworks.networks[:JINA_CNOI],
+                              NuclearNetworks.networks[:JINA_CNOII],
+                              NuclearNetworks.networks[:basic_He_burn],
+                              NuclearNetworks.networks[:basic_CO_burn],
+                              ])
+
 nz = 1000
 nextra = 100
 eos = EOS.IdealEOS(true)
 opacity = Opacity.SimpleAnalyticalOpacity()
 turbulence = Turbulence.BasicMLT(1.0)
-sm = StellarModel(StellarModels.DefaultStellarEquationSet(), nz, nextra, net, eos, opacity, turbulence);
+sm = StellarModel(nz, nextra, net, eos, opacity, turbulence);
 
 ##
 #=
@@ -65,7 +75,7 @@ and then evaluate all differential equations and fill the Jacobian. We first ben
 the evaluation of model properties:
 =#
 @benchmark begin
-    StellarModels.evaluate_stellar_model_properties!($sm, $sm.props)
+    StellarModels.evaluate_model_properties!($sm, $sm.props)
 end
 
 ##
@@ -119,8 +129,8 @@ open("example_options.toml", "w") do file
           delta_Xc_limit = 0.005
 
           [termination]
-          max_model_number = 2000
-          max_center_T = 1e8
+          max_model_number = 100000
+          max_center_T = 1e99
 
           [io]
           profile_interval = 50

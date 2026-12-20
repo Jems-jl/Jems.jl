@@ -12,12 +12,10 @@ Structure definition of a model having one internal zone.
 @kwdef mutable struct OneZone{TPROPS<:StellarModels.AbstractModelProperties,
                               TNET<:NuclearNetworks.AbstractNuclearNetwork,
                               TSOLVER<:StellarModels.AbstractSolverData,
-                              TEQUATIONSET<:AbstractEquationSet} <: AbstractModel
+                              TMExtra<:AbstractModelExtra} <: AbstractModel
     nvars::Int  # This is the sum of hydro vars and species
     var_names::Vector{Symbol}  # List of variable names
     vari::Dict{Symbol,Int}  # Maps variable names to ind_vars vector
-
-    equation_set::TEQUATIONSET
 
     # cache to store residuals and solver matrices
     solver_data::TSOLVER
@@ -40,7 +38,11 @@ Structure definition of a model having one internal zone.
     history_output_units::Dict{String,String} = Dict()
     history_output_functions::Dict{String,Function} = Dict()
     history_output_labels::Dict{String,LaTeXStrings.LaTeXString} = Dict()
+
+    extra::TMExtra
 end
+
+@inline has_mesh(::OneZone) = false
 
 """
     OneZone(varnames::Vector{Symbol}, composition_equation::Function,
@@ -49,8 +51,10 @@ end
 Constructor for a `OneZone` instance, using `varnames` for the independent variables, the composition equation
 to be solved, number of independent variables `nvars`, number of species in the network `nspecies`
 """
-function OneZone(equation_set::AbstractEquationSet, network::NuclearNetwork, use_static_arrays=true,
-                    number_type=Float64, internal_dual_tag=ForwardDiff.Tag{:internal, nothing})
+function OneZone(network::NuclearNetwork, use_static_arrays=true,
+                    number_type=Float64, internal_dual_tag=ForwardDiff.Tag{:internal, nothing},
+                      properties_extra_type::Type{<:AbstractPropertiesExtra}=NullPropertiesExtra,
+                      model_extra::AbstractModelExtra=NullModelExtra())
 
     if use_static_arrays && !isbitstype(number_type)
         throw(ArgumentError("Provided number type $number_type has isbitstype equal to false and cannot be used with static arrays. Provide the constructor with use_static_arrays=false to construct the model."))
@@ -64,18 +68,21 @@ function OneZone(equation_set::AbstractEquationSet, network::NuclearNetwork, use
         vari[var_names_full[i]] = i
     end
 
-    solver_data = build_solver_data_for_equation_set(equation_set, nvars, 1, 0, use_static_arrays, number_type, internal_dual_tag)
+    solver_data = build_solver_data(model_extra, nvars, 1, 0, use_static_arrays, number_type, internal_dual_tag)
 
     # properties
-    prv_step_props = OneZoneProperties(nvars, length(network.reactions), network.nspecies, number_type, internal_dual_tag)
-    props = OneZoneProperties(nvars, length(network.reactions), network.nspecies, number_type, internal_dual_tag)
+    prv_step_props = OneZoneProperties(nvars, length(network.reactions), network.nspecies,
+                                            number_type, internal_dual_tag, properties_extra_type)
+    start_step_props = OneZoneProperties(nvars, length(network.reactions), network.nspecies,
+                                            number_type, internal_dual_tag, properties_extra_type)
+    props = OneZoneProperties(nvars, length(network.reactions), network.nspecies,
+                                            number_type, internal_dual_tag, properties_extra_type)
 
     opt = StellarModels.Options()  # create options object
 
     # create the stellar model
     oz = OneZone(; nvars=nvars,
                  var_names=var_names_full, vari=vari,
-                 equation_set=equation_set,
                  solver_data=solver_data,
                  network=network,
                  prv_step_props=prv_step_props, props=props,
@@ -84,6 +91,7 @@ function OneZone(equation_set::AbstractEquationSet, network::NuclearNetwork, use
                  history_output_units = Dict{String,String}(),
                  history_output_functions = Dict{String,Function}(),
                  history_output_labels = Dict{String,LaTeXStrings.LaTeXString}(),
+                 extra = model_extra
                  )
     init_IO(oz)
     return oz

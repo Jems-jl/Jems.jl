@@ -217,14 +217,14 @@ function equation_composition(sm::StellarModel, k::Int, iso_name::Symbol)
         flux_term_up = get_00_dual(sm.props.flux_term[k])
         flux_term_up = min(flux_limiter*dmface/sm.props.dt, flux_term_up)
         flux_up = flux_term_up*(Xp1-X00)
-     end
-     if k != 1
+    end
+    if k != 1
         dmface = 0.5*(sm.props.dm[k] + sm.props.dm[k-1])
         Xm1 = get_m1_dual(sm.props.xa[k-1, sm.network.xa_index[iso_name]])
         flux_term_down = get_m1_dual(sm.props.flux_term[k-1])
         flux_term_down = min(flux_limiter*dmface/sm.props.dt, flux_term_down)
         flux_down = flux_term_down*(X00-Xm1)
-     end
+    end
     dXdt_mix =  (flux_up - flux_down)/(sm.props.dm[k])
 
     return ((X00 - Xi00) -  (dXdt_nuc + dXdt_mix)*sm.props.dt)
@@ -245,10 +245,11 @@ function equation_composition(oz::OneZone, k::Int, iso_name::Symbol)
         dXdt_nuc += rate * reaction_out[2] * Chem.isotope_list[iso_name].A * AMU
     end
     Xi = get_value(oz.prv_step_props.xa[oz.network.xa_index[iso_name]])  # is never a dual!!
+
     return ((X00 - Xi) / oz.props.dt - dXdt_nuc)
 end
 
-function eval_cell_eqs!(sm::StellarModel, ::StellarModels.DefaultStellarEquationSet, k::Int)
+function eval_cell_eqs!(sm::StellarModel, model_extra::StellarModels.AbstractModelExtra, k::Int)
     sm.solver_data.eqs_duals[k, 1] = Evolution.equationHSE(sm, k)
     sm.solver_data.eqs_duals[k, 2] = Evolution.equationT(sm, k)
     sm.solver_data.eqs_duals[k, 3] = Evolution.equationContinuity(sm, k)
@@ -259,7 +260,7 @@ function eval_cell_eqs!(sm::StellarModel, ::StellarModels.DefaultStellarEquation
     end
 end
 
-function eval_cell_eqs!(oz::OneZone, ::StellarModels.DefaultOneZoneEquationSet, k::Int)
+function eval_cell_eqs!(oz::OneZone, model_extra::StellarModels.AbstractModelExtra, k::Int)
     # evaluate all composition equations
     for i = 1:(oz.network.nspecies)
         oz.solver_data.eqs_duals[k, i] = equation_composition(oz, k, oz.network.species_names[i])

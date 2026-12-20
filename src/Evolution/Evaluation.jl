@@ -21,7 +21,7 @@ function eval_jacobian_eqs_row!(m::AbstractModel, k::Int)
 
     Because this function acts on duals `eqs_duals`, we immediately evaluate the equations also.
     =#
-    eval_cell_eqs!(m, m.equation_set, k)  # evaluate equations on the duals, so we have jacobian also
+    eval_cell_eqs!(m, m.extra, k)  # evaluate equations on the duals, so we have jacobian also
     # populate the jacobian with the relevant entries
     jacobian_Lk = m.solver_data.jacobian_L[k]
     jacobian_Dk = m.solver_data.jacobian_D[k]
