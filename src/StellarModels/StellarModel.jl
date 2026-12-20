@@ -16,14 +16,12 @@ differentiation, `TEOS` for the type of EOS being used and `TKAP` for the type o
 @kwdef mutable struct StellarModel{TPROPS<:AbstractModelProperties,
                                    TEOS<:EOS.AbstractEOS,TKAP<:Opacity.AbstractOpacity,
                                    TNET<:NuclearNetworks.AbstractNuclearNetwork,TTURB<:Turbulence.AbstractTurb,
-                                   TSOLVER<:AbstractSolverData, TEQUATIONSET<:AbstractEquationSet} <: AbstractModel
+                                   TSOLVER<:AbstractSolverData, TMEXTRA<:AbstractModelExtra} <: AbstractModel
     nvars::Int  # This is the sum of hydro vars and species
     var_names::Vector{Symbol}  # List of variable names
     var_scaling::Vector{Symbol}
     vari::Dict{Symbol,Int}  # Maps variable names to ind_vars vector
     nextra::Int  # Number of extra zones used to avoid constant reallocation while remeshing
-
-    equation_set::TEQUATIONSET
 
     solver_data::TSOLVER
 
@@ -53,6 +51,8 @@ differentiation, `TEOS` for the type of EOS being used and `TKAP` for the type o
     profile_output_units::Dict{String,String} = Dict()
     profile_output_functions::Dict{String,Function} = Dict()
     profile_output_labels::Dict{String,Union{LaTeXStrings.LaTeXString, String}} = Dict()
+
+    extra::TMEXTRA
 end
 
 """
@@ -63,10 +63,11 @@ Constructor for a `StellarModel` instance, using `varnames` for the independent 
 `structure_equations` to be solved, number of independent variables `nvars`, number of species in the network `nspecies`
 number of zones in the model `nz` and an iterface to the EOS and Opacity laws.
 """
-function StellarModel(equation_set::AbstractEquationSet,
-                      nz::Int, nextra::Int,
+function StellarModel(nz::Int, nextra::Int,
                       network::NuclearNetwork, eos::AbstractEOS, opacity::AbstractOpacity, turbulence::AbstractTurb;
-                      use_static_arrays=true, number_type=Float64, internal_dual_tag=ForwardDiff.Tag{:internal, nothing})
+                      use_static_arrays=true, number_type=Float64, internal_dual_tag=ForwardDiff.Tag{:internal, nothing},
+                      properties_extra_type::Type{<:AbstractPropertiesExtra}=NullPropertiesExtra,
+                      model_extra::AbstractModelExtra=NullModelExtra())
     hydro_var_names = hydro_vars(equation_set)
     nvars = length(hydro_var_names) + network.nspecies
 
@@ -93,7 +94,6 @@ function StellarModel(equation_set::AbstractEquationSet,
     sm = StellarModel(;nvars=nvars,
                       var_names=var_names_full, var_scaling=var_scaling_full,
                       vari=vari, nextra=nextra,
-                      equation_set=equation_set,
                       solver_data = solver_data,
                       eos=eos, opacity=opacity, network=network, turbulence=turbulence,
                       start_step_props=start_step_props, prv_step_props=prv_step_props, props=props,
@@ -105,7 +105,8 @@ function StellarModel(equation_set::AbstractEquationSet,
                       history_output_labels = Dict{String,LaTeXStrings.LaTeXString}(),
                       profile_output_units = Dict{String,String}(),
                       profile_output_functions = Dict{String,Function}(),
-                      profile_output_labels = Dict{String,Union{LaTeXStrings.LaTeXString, String}}())
+                      profile_output_labels = Dict{String,Union{LaTeXStrings.LaTeXString, String}}(),
+                      extra = model_extra)
     init_IO(sm) # initializes output options
     return sm
 end

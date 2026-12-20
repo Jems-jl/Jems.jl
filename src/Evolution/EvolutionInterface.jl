@@ -6,13 +6,6 @@ Abstract struct for objects that configure an evolution of the different Stellar
 abstract type AbstractEvolver end
 
 """
-    AbstractNonlinearSolver
-
-Abstract struct for nonlinear solver strategies used to solve one evolutionary step.
-"""
-abstract type AbstractNonlinearSolver end
-
-"""
     DefaultEvolver
 
 Default evolution controller shared currently by stellar and one-zone models. It stores

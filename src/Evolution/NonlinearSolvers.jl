@@ -35,8 +35,7 @@ Solve one implicit evolutionary step. Returns a named tuple containing
 `converged`, `reason`, and `iterations`. Model-specific methods are selected by
 multiple dispatch.
 """
-function solve_step!(m::TMODEL, solver::NewtonSolver,
-                     evolver::DefaultEvolver) where {TMODEL<:AbstractModel}
+function solve_step!(m::TMODEL, solver::NewtonSolver) where {TMODEL<:AbstractModel}
     # step loop
     m.solver_data.newton_iters = 0
     max_steps = m.props.model_number == 0 ?
@@ -47,9 +46,7 @@ function solve_step!(m::TMODEL, solver::NewtonSolver,
     
     # evaluate the equations for the first step
     try 
-        hook_before_evaluate_stellar_model_properties!(m, m.props, evolver) # hook function 
         StellarModels.evaluate_stellar_model_properties!(m, m.props)
-        hook_after_evaluate_stellar_model_properties!(m, m.props, evolver) # hook function
         eval_jacobian_eqs!(m)  # heavy lifting happens here!]
     catch e
         e isa InterruptException && rethrow()
@@ -101,9 +98,7 @@ function solve_step!(m::TMODEL, solver::NewtonSolver,
             m.solver_data.newton_iters = i
 
             # evaluate the equations after correction and get residuals
-            hook_before_evaluate_stellar_model_properties!(m, m.props, evolver) # hook function
             StellarModels.evaluate_stellar_model_properties!(m, m.props)
-            hook_after_evaluate_stellar_model_properties!(m, m.props, evolver) # hook function
             eval_jacobian_eqs!(m)  # heavy lifting happens here!
 
             (max_res, i_res) = findmax(abs, equs)

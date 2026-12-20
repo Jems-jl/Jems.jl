@@ -93,7 +93,6 @@ Structure containing tweakable controls of Jems.
 """
 mutable struct Options
     remesh::RemeshOptions
-    solver::SolverOptions
     timestep::TimestepOptions
     termination::TerminationOptions
     io::IOOptions
