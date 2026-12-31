@@ -20,7 +20,7 @@ TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
 [compat]
 DataFrames = "1"
 ForwardDiff = "1"
-HDF5 = "0.17"
+HDF5 = "0.17, 0.18"
 Interpolations = "0.15, 0.16"
 LaTeXStrings = "1"
 Makie = "0.24.7"
